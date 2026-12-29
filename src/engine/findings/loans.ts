@@ -1,0 +1,77 @@
+import { addDays, daysBetween } from "../days";
+import { accountsOf } from "../family";
+import { displayName } from "../institutions";
+import { rupees } from "../money";
+import { mentions } from "../narration";
+import type { Family, Finding, LinkedAccount, Loan, Tested, Txn, Verdict } from "../types";
+import { findForgottenAccounts } from "./accounts";
+
+const TYPE: Record<Loan["type"], string> = { personal: "personal loan", home: "home loan", vehicle: "vehicle loan", consumer: "purchase loan", card: "credit card" };
+
+function moneyReceived(loan: Loan, txns: Txn[]): boolean {
+  return txns.some((t) => {
+    const days = daysBetween(loan.openedOn, t.date);
+    return t.amount > 0 && days >= -2 && days <= 10 && t.amount >= loan.sanctioned * 0.85 && t.amount <= loan.sanctioned * 1.01;
+  });
+}
+
+function repaid(loan: Loan, txns: Txn[]): boolean {
+  const after = txns.filter((t) => t.amount < 0 && t.date >= loan.openedOn);
+  if (after.some((t) => mentions(t.narration, loan.lender))) return true;
+  const sameAmount = after.filter((t) => loan.emi && Math.abs(-t.amount - loan.emi) <= 100);
+  return new Set(sameAmount.map((t) => t.date.slice(0, 7))).size >= 3;
+}
+
+/** What the linked bank history could have shown, if it had happened. */
+function visible(loan: Loan, banks: LinkedAccount[]) {
+  const spans = banks.flatMap((a) => (a.coverage ? [a.coverage] : []));
+  return {
+    receipt: loan.type !== "consumer" && loan.type !== "card" && spans.some((c) => c.from <= loan.openedOn && c.to >= addDays(loan.openedOn, 5)),
+    repayment: spans.some((c) => c.to >= addDays(c.from > loan.openedOn ? c.from : loan.openedOn, 40)),
+    start: spans.map((c) => c.from).sort()[0],
+  };
+}
+
+/** Compares one person's credit report with their own bank history. */
+export function findUnknownLoans(family: Family, personId: string): Finding[] {
+  const report = family.outside[personId]?.credit;
+  if (!report) return [];
+  const banks = accountsOf(family, personId).filter((a) => a.kind === "savings" && a.holderIds.includes(personId));
+  const txns = banks.flatMap((a) => a.txns ?? []);
+  const unlinked = findForgottenAccounts(family, personId).some((f) => f.id.includes(":savings:") && f.verdict !== "explained");
+
+  return report.loans.flatMap((loan): Finding[] => {
+    const sees = visible(loan, banks);
+    if (loan.closedOn && (!sees.start || loan.closedOn < sees.start)) return [];
+    const received = moneyReceived(loan, txns);
+    const paid = repaid(loan, txns);
+    const lender = displayName(loan.lender);
+    const what = TYPE[loan.type];
+
+    const verdict: Verdict =
+      received || paid ? "explained" : loan.role === "guarantor" || !(sees.receipt || sees.repayment) ? "cannot_tell" : "look";
+    const tested: Tested[] = [
+      { reason: "The loan money reached a linked account", fits: received || (sees.receipt ? false : "unknown") },
+      { reason: "Repayments leave a linked account", fits: paid || (sees.repayment ? false : "unknown") },
+      { reason: "You stood guarantee for someone", fits: loan.role === "guarantor" },
+      { reason: "Paid from a bank account that is not linked", fits: received || paid ? false : unlinked ? "unknown" : false },
+    ];
+    const why =
+      verdict === "explained" ? (received ? "The loan money arrived in an account you linked." : "Repayments leave an account you linked.")
+      : loan.role === "guarantor" ? "The report lists you as guarantor, so someone else may be repaying it."
+      : verdict === "cannot_tell" ? "The bank history you linked does not cover this loan, so we cannot compare."
+      : `We found no money received from ${lender} and no repayment to them${unlinked ? ". One of your bank accounts is not linked, so check that first." : "."}`;
+
+    return [{
+      id: `${personId}:loan:${loan.id}`, personId, kind: "loan", verdict, institution: lender,
+      amount: loan.outstanding || loan.sanctioned,
+      title: verdict === "explained" ? `${lender} ${what} matches` : `A ${what} from ${lender} you may not know`,
+      why,
+      evidence: [
+        { record: "credit", says: `${lender} says you owe`, amount: loan.outstanding },
+        { record: "accounts", says: verdict === "explained" ? "Seen in your bank history" : verdict === "look" ? `No sign of ${rupees(loan.sanctioned)} received or repaid` : "Bank history does not cover it" },
+      ],
+      tested,
+    }];
+  });
+}
