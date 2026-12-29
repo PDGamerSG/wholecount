@@ -51,7 +51,7 @@ const SHOWN: Record<string, string> = {
   sbi: "State Bank of India", "hdfc bank": "HDFC Bank", "icici bank": "ICICI Bank", "axis bank": "Axis Bank",
   "kotak bank": "Kotak Mahindra Bank", pnb: "Punjab National Bank", "bank of baroda": "Bank of Baroda", "india post": "India Post",
 };
-const SHORT = new Set(["itc", "ongc", "ntpc", "lic", "tcs", "cdsl", "nsdl", "idfc", "rbl", "iob", "uco", "l&t"]);
+const SHORT = new Set(["dbs", "itc", "ongc", "ntpc", "lic", "tcs", "cdsl", "nsdl", "idfc", "rbl", "iob", "uco", "l&t"]);
 
 /** A name people recognise, from the capitals and codes official records use. */
 export function displayName(name: string): string {
@@ -68,3 +68,16 @@ export function displayName(name: string): string {
 }
 
 export const lastFour = (n?: string): string => visibleTail(n).slice(-4);
+
+/** Banks that merged. Old names keep appearing in records, usually with old account numbers. */
+const MERGED: Record<string, string> = {
+  "laxmi vilas bank": "dbs bank", "lakshmi vilas bank": "dbs bank",
+  "vijaya bank": "bank of baroda", "dena bank": "bank of baroda",
+  "oriental bank of commerce": "pnb", "united bank of india": "pnb",
+  "syndicate bank": "canara bank", "allahabad bank": "indian bank",
+  "andhra bank": "union bank of india", "corporation bank": "union bank of india",
+  "citibank": "axis bank",
+};
+
+/** The bank an old name now belongs to, if it merged. */
+export const mergedInto = (name: string): string | undefined => MERGED[institutionKey(name)];

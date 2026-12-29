@@ -65,7 +65,11 @@ export function findOddMoneyMoves(family: Family, personId: string): Finding[] {
 
     const interest = interestSinceOpening(d, Number(end.slice(0, 4)));
     const full = d.principal + interest;
-    const arrived = txns.find((t) => t.amount >= full - interest * 0.35 - 500_00 && t.amount <= full * 1.01 && daysBetween(end, t.date) >= -1 && daysBetween(end, t.date) <= 7);
+    const fits = (amount: number) => amount >= full - interest * 0.35 - 500_00 && amount <= full * 1.01;
+    const inWindow = txns.filter((t) => t.amount > 0 && daysBetween(end, t.date) >= -1 && daysBetween(end, t.date) <= 7);
+    // Banks sometimes pay principal and interest as two entries.
+    const parts = inWindow.flatMap((a, i) => inWindow.slice(i + 1).map((b) => ({ a, b }))).find(({ a, b }) => a.account.id === b.account.id && fits(a.amount + b.amount) && Math.max(a.amount, b.amount) >= d.principal! * 0.98);
+    const arrived: Seen | undefined = inWindow.find((t) => fits(t.amount)) ?? (parts && { ...parts.a, amount: parts.a.amount + parts.b.amount, date: parts.b.date });
     const renewed = mine.find((a) => a.id !== d.id && a.kind === "deposit" && a.openedOn && a.principal! >= d.principal! * 0.9 && daysBetween(end, a.openedOn) >= -1 && daysBetween(end, a.openedOn) <= 21);
     const ends = lastFour(d.number);
     const name = `${d.institution} deposit${ends ? ` ending ${ends}` : ""}`;
