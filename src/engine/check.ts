@@ -1,0 +1,64 @@
+import { findForgottenAccounts } from "./findings/accounts";
+import { findUnknownLoans } from "./findings/loans";
+import { findOddMoneyMoves } from "./findings/money-moves";
+import type { Family, Finding, FindingKind, Paise } from "./types";
+
+/** What the owner said about a finding. */
+export type Answer = "linked" | "closed" | "known" | "not_mine" | "not_sure";
+export type Answers = Record<string, Answer>;
+const SETTLES: ReadonlySet<Answer> = new Set(["linked", "closed", "known"]);
+
+/** "agree" needs all three records. Fewer is "partly", so silence is never mistaken for safety. */
+export type Status = "look" | "agree" | "partly" | "not_checked";
+
+export interface CheckedFinding extends Finding { answer?: Answer }
+
+export interface PersonResult {
+  personId: string;
+  status: Status;
+  recordsAdded: number;
+  toLookAt: number;
+  findings: CheckedFinding[];
+  hidden: boolean;
+}
+
+export interface FamilyResult {
+  people: PersonResult[];
+  linkedTotal: Paise;
+}
+
+const URGENCY: Record<FindingKind, number> = { loan: 0, money_move: 1, account: 2 };
+const OPEN = { look: 0, cannot_tell: 1, explained: 2 };
+const isOpen = (f: CheckedFinding) => f.verdict !== "explained" && !(f.answer && SETTLES.has(f.answer));
+
+function rank(f: CheckedFinding): number {
+  return (isOpen(f) ? OPEN[f.verdict] : 3) * 10 + URGENCY[f.kind];
+}
+
+export function checkFamily(family: Family, answers: Answers = {}): FamilyResult {
+  const people = family.people.filter((p) => !p.guardianId).map(({ id }): PersonResult => {
+    const outside = family.outside[id] ?? {};
+    const recordsAdded = [family.accounts.some((a) => a.holderIds.includes(id)), !!outside.tax, !!outside.credit].filter(Boolean).length;
+    const findings = [...findUnknownLoans(family, id), ...findOddMoneyMoves(family, id), ...findForgottenAccounts(family, id)]
+      .map((f): CheckedFinding => ({ ...f, answer: answers[f.id] }))
+      .sort((a, b) => rank(a) - rank(b) || b.amount - a.amount);
+    const toLookAt = findings.filter(isOpen).length;
+    const status: Status = toLookAt ? "look" : recordsAdded === 3 ? "agree" : recordsAdded ? "partly" : "not_checked";
+    return { personId: id, status, recordsAdded, toLookAt, findings, hidden: false };
+  });
+  return { people, linkedTotal: family.accounts.reduce((s, a) => s + a.balance, 0) };
+}
+
+export interface Share { findingId: string; withId: string }
+
+/** A finding belongs to its owner. Everyone else sees a status and only what was shared with them. */
+export function viewFor(viewerId: string, result: FamilyResult, shares: Share[]): FamilyResult {
+  return {
+    ...result,
+    people: result.people.map((p) =>
+      p.personId === viewerId
+        ? p
+        : { ...p, hidden: true, findings: p.findings.filter((f) => shares.some((s) => s.findingId === f.id && s.withId === viewerId)) },
+    ),
+  };
+}
