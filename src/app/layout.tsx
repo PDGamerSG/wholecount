@@ -17,7 +17,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={anek.variable}>
       <body className="min-h-dvh antialiased">
         <Frame>{children}</Frame>
-        <Toaster position="top-center" theme="light" />
+        <Toaster position="bottom-center" theme="light" />
       </body>
     </html>
   );
