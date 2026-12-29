@@ -10,12 +10,47 @@ One rule sits behind everything: *something needs a look when two records that s
 | Yearly tax statement (AIS) | The same institutions, reporting to the tax department |
 | Credit report | Lenders |
 
-Built for the WealthNest National Case Study Challenge 2026, Track 2, sub-track B. All data in this repository is made up.
+## What it finds
 
-## Run
+| Finding | Example |
+|---|---|
+| **An account nobody linked** | The bank reported ₹1,06,000 interest. The linked deposits explain ₹38,237. |
+| **A loan you may not know** | It is in the credit report, but no money came in and no repayment goes out. |
+| **Money that went somewhere unexpected** | A deposit matured, and three days later the money went to a new life insurer. |
+
+Each result is *explained*, *needs a look* or *cannot tell*. A finding goes to its owner first, who can share it with one person.
+
+## How well it works
+
+100 made-up families, written after the engine was finished and run once:
+
+| Method | Problems found | False alarms per family |
+|---|---|---|
+| Simple rules | 71.5% | 1.64 |
+| **Wholecount** | **85.7%** | **0.90** |
+
+It got some things wrong, and most were then fixed. See [the first run](results/unseen-first-run.md) and [all current results](results/benchmark.md). These are made-up families, not real-world accuracy.
+
+## Run it
 
 ```bash
 pnpm install
-pnpm test
-pnpm dev
+pnpm dev         # the demo, at localhost:3000
+pnpm test        # all tests
+pnpm benchmark   # the made-up families
 ```
+
+The graph tests need a Neo4j to talk to. Without one they are skipped.
+
+```bash
+docker run -d -p 7687:7687 -e NEO4J_AUTH=neo4j/local-only neo4j:5-community
+NEO4J_URI=bolt://localhost:7687 NEO4J_PASSWORD=local-only pnpm test
+```
+
+## More
+
+[How it works, choices and limits](docs/ARCHITECTURE.md)
+
+Built for the WealthNest National Case Study Challenge 2026, Track 2, sub-track B. Not connected to WealthNest's systems. All people, balances and findings here are made up.
+
+The tax statement layout and unlocking method come from the MIT-licensed [itd-aisparser](https://github.com/niladridasroy/itd-aisparser).

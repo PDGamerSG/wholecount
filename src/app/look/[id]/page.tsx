@@ -30,6 +30,7 @@ export default function FindingPage() {
 
   return (
     <Screen back={{ href: `/person/${f.personId}`, label: mine ? "What we compared" : `Shared by ${owner}` }} title={f.title} lead={f.why}>
+      {!mine && <p className="rounded-xl border bg-card p-4">These are {owner}’s records. “You” here means {owner}.</p>}
       <section className="rounded-xl border bg-card p-4" aria-label="The records side by side">
         <Compare slips={slips(f)} />
       </section>
