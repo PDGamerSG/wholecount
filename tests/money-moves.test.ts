@@ -83,3 +83,8 @@ test("names the insurer the way people know it", () => {
   const [f] = run(savings({ txns: [txn("2026-11-20", -1 * LAKH, "ECS LIC OF INDIA 88120 PREMIUM")] }));
   expect(f.institution).toBe("LIC");
 });
+
+test("proceeds paid as principal and interest separately still count as arrived", () => {
+  const txns = [txn("2026-12-05", 2 * LAKH, "FD PRINCIPAL"), txn("2026-12-05", 14_371 * RUPEE, "FD INTEREST")];
+  expect(verdict(run(matured(), savings({ txns })))).toEqual(["explained"]);
+});

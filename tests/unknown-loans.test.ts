@@ -68,3 +68,35 @@ test("another person's account never explains Dad's loan or appears in it", () =
   expect(f.verdict).toBe("look");
   expect(JSON.stringify(f)).not.toMatch(/Axis|Mum/);
 });
+
+test("says plainly that other people's accounts were not searched", () => {
+  const [f] = run([savings()], loan());
+  expect(f.tested.find((t) => /someone else/i.test(t.reason))?.fits).toBe("unknown");
+});
+
+describe("weaknesses found by the unseen families", () => {
+  test("a similar amount arriving near the date is not proof on its own", () => {
+    const [f] = run([savings({ txns: [txn("2026-06-14", 2.9 * LAKH, "SALARY BONUS")] })], loan());
+    expect(f.verdict).toBe("look");
+    expect(f.why).toMatch(/similar amount/i);
+  });
+  test("the same amount with the lender's name is proof", () => {
+    expect(verdict(run([savings({ txns: [txn("2026-06-14", 2.9 * LAKH, "IMPS QUICK MONEY FIN")] })], loan()))).toEqual(["explained"]);
+  });
+  test("without repayment history to check, a similar amount leaves it open", () => {
+    const short = savings({ coverage: { from: "2025-04-01", to: "2026-06-25" }, txns: [txn("2026-06-14", 2.9 * LAKH, "IMPS CREDIT")] });
+    expect(verdict(run([short], loan()))).toEqual(["cannot_tell"]);
+  });
+  test("an EMI that drifts a little each month is still an EMI", () => {
+    const txns = [0, 1, 2, 3, 4].map((i) => txn(`2026-0${i + 7 > 9 ? 9 : i + 7}-05`, -(11_200 + i * 60) * RUPEE, "NACH DR DIGIO"));
+    expect(verdict(run([savings({ txns })], loan()))).toEqual(["explained"]);
+  });
+  test("ordinary spending of a similar size to different people is not an EMI", () => {
+    const txns = [txn("2026-07-05", -11_000 * RUPEE, "UPI CROMA"), txn("2026-08-09", -11_300 * RUPEE, "UPI TITAN"), txn("2026-09-14", -11_100 * RUPEE, "UPI IKEA")];
+    expect(verdict(run([savings({ txns })], loan()))).toEqual(["look"]);
+  });
+  test("monthly rent close to the EMI is not a repayment", () => {
+    const txns = ["07", "08", "09", "10"].map((m) => txn(`2026-${m}-05`, -11_500 * RUPEE, "UPI HOUSE RENT"));
+    expect(verdict(run([savings({ txns })], loan()))).toEqual(["look"]);
+  });
+});

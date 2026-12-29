@@ -128,3 +128,16 @@ test("start here also lists demat accounts known only from trades", () => {
   const list = startHere({ startYear: 2025, rows: [row({ category: "securities_trade", reporter: "NSDL", accountNumber: "IN30012399998888", amount: LAKH })] });
   expect(list).toEqual([{ name: "Demat account", kind: "demat", numberEnds: "8888", detail: "Shares or funds were traded here", income: 0 }]);
 });
+
+test("an account from a bank that merged into a linked one is asked about, not reported as missing", () => {
+  const now = savings({ institution: "DBS Bank", number: "XXXX1111" });
+  const old = row({ category: "savings_interest", reporter: "THE LAXMI VILAS BANK LTD", accountNumber: "0455123498762222", amount: 2_000 * RUPEE });
+  const [f] = run([now], { dad: tax(old) });
+  expect(f.verdict).toBe("cannot_tell");
+  expect(f.why).toMatch(/merged/i);
+});
+
+test("a merged bank with no linked successor is still reported", () => {
+  const old = row({ category: "savings_interest", reporter: "SYNDICATE BANK", accountNumber: "0455123498762222", amount: 2_000 * RUPEE });
+  expect(verdicts(run([savings()], { dad: tax(old) }))).toEqual(["look"]);
+});

@@ -1,5 +1,5 @@
 import { accountsOf } from "../family";
-import { displayName, institutionKey, lastFour, sameAccountNumber, sameInstitution } from "../institutions";
+import { displayName, institutionKey, lastFour, mergedInto, sameAccountNumber, sameInstitution } from "../institutions";
 import { interestInYear, interestSinceOpening } from "../interest";
 import { roughRupees, rupees } from "../money";
 import type { Family, Finding, LinkedAccount, Paise, TaxRow, Tested, Verdict } from "../types";
@@ -86,7 +86,9 @@ function savings(rows: TaxRow[], mine: LinkedAccount[]): Draft[] {
     const reported = reportedOnce(group);
     const atBank = mine.filter((a) => a.kind === "savings" && sameInstitution(a.institution, reporter));
     const answers = atBank.map((a) => sameAccountNumber(a.number, accountNumber));
-    const verdict: Verdict = answers.includes("yes") ? "explained" : answers.includes("unknown") ? "cannot_tell" : "look";
+    const successor = mergedInto(reporter);
+    const moved = !!successor && mine.some((a) => a.kind === "savings" && institutionKey(a.institution) === successor);
+    const verdict: Verdict = answers.includes("yes") ? "explained" : answers.includes("unknown") || moved ? "cannot_tell" : "look";
     const ends = lastFour(accountNumber);
     const which = ends ? `account ending ${ends}` : "account";
     return {
@@ -97,6 +99,7 @@ function savings(rows: TaxRow[], mine: LinkedAccount[]): Draft[] {
       title: verdict === "explained" ? `${name} ${which} matches` : `${name} ${which} is not linked`,
       why:
         verdict === "explained" ? "The account in the tax statement is one you linked."
+        : moved ? `${name} merged into ${displayName(successor!)}, where you have a linked account. This may be the same one under its old number.`
         : verdict === "cannot_tell" ? "The statement gives no usable account number, so it may be the one you already linked."
         : atBank.length ? "You linked a different account at this bank."
         : "No account at this bank is linked.",
@@ -104,7 +107,10 @@ function savings(rows: TaxRow[], mine: LinkedAccount[]): Draft[] {
         { record: "tax", says: `${name} reported interest on this ${which}`, amount: reported },
         { record: "accounts", says: verdict === "explained" ? "Linked" : atBank.length ? `Linked here: ${atBank.map((a) => lastFour(a.number) || "no number").join(", ")}` : "Nothing linked at this bank" },
       ],
-      tested: [{ reason: "The same account under a masked number", fits: answers.includes("yes") ? true : answers.includes("unknown") ? "unknown" : false }],
+      tested: [
+        { reason: "The same account under a masked number", fits: answers.includes("yes") ? true : answers.includes("unknown") ? "unknown" : false },
+        { reason: "A bank that merged into one you linked", fits: moved ? "unknown" : false },
+      ],
       estimate: verdict === "look"
         ? { ...sizeFrom(reported, SAVINGS_RATES), assumes: `average balance at ${SAVINGS_RATES.low}% to ${SAVINGS_RATES.high}%` }
         : undefined,
