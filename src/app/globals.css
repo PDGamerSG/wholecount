@@ -1,26 +1,120 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
+/* One light theme for now. Without this, dark styles follow the phone's setting. */
+@custom-variant dark (&:is(.dark *));
+
+/* Ink on cool passbook paper. Marigold is used only where something does not match. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink: #17264d;
+  --paper: #eef2f4;
+  --sheet: #ffffff;
+  --rule: #d3dbe2;
+  --quiet: #55627c;
+  --match: #1d6b57;
+  --match-soft: #dcebe5;
+  --gap: #f2a60d;
+  --gap-soft: #fdf0d2;
+  --gap-ink: #6f4700;
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--sheet);
+  --card-foreground: var(--ink);
+  --popover: var(--sheet);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: #ffffff;
+  --secondary: #e2e9ee;
+  --secondary-foreground: var(--ink);
+  --muted: #e2e9ee;
+  --muted-foreground: var(--quiet);
+  --accent: #e2e9ee;
+  --accent-foreground: var(--ink);
+  --destructive: #a3321f;
+  --border: var(--rule);
+  --input: #b7c3ce;
+  --ring: #3d5fb8;
+  --radius: 0.75rem;
 }
 
 @theme inline {
+  --font-sans: var(--font-anek);
+  --font-heading: var(--font-anek);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-match: var(--match);
+  --color-match-soft: var(--match-soft);
+  --color-gap: var(--gap);
+  --color-gap-soft: var(--gap-soft);
+  --color-gap-ink: var(--gap-ink);
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: var(--radius);
+  --radius-xl: 1rem;
+  --radius-2xl: 1.375rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-size: 1.0625rem;
+    line-height: 1.45;
+  }
+  h1,
+  h2 {
+    font-stretch: 88%;
+    font-weight: 650;
+    letter-spacing: -0.012em;
+    line-height: 1.12;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@utility figures {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* The gap in a tally opens once, when its page opens. */
+@keyframes open-gap {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+.gap-opens {
+  animation: open-gap 520ms cubic-bezier(0.23, 1, 0.32, 1) 160ms backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gap-opens {
+    animation: none;
+  }
 }
