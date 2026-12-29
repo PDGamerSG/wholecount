@@ -1,0 +1,198 @@
+{
+ "metadata": {
+  "jsonVersion": "15.0.0"
+ },
+ "partB": {
+  "sections": [
+   {
+    "title": "Part B",
+    "elements": [
+     {
+      "title": "Interest from savings bank",
+      "l1Src": "AIS_SFT_ACNT",
+      "l1": {
+       "columnLabel": [
+        {
+         "name": "Information Description"
+        },
+        {
+         "name": "Information Source"
+        }
+       ],
+       "columnData": [
+        [
+         "Interest from savings bank",
+         "AXIS BANK LIMITED (AAACU2414K.AZ101)"
+        ]
+       ]
+      },
+      "l2": {
+       "columnLabel": [
+        {
+         "name": "Account Number"
+        },
+        {
+         "name": "Account Type"
+        },
+        {
+         "name": "Interest amount"
+        }
+       ],
+       "columnData": [
+        [
+         "919010041147",
+         "Saving",
+         21840
+        ]
+       ]
+      }
+     },
+     {
+      "title": "Interest from deposit",
+      "l1Src": "AIS_SFT_ACNT",
+      "l1": {
+       "columnLabel": [
+        {
+         "name": "Information Description"
+        },
+        {
+         "name": "Information Source"
+        }
+       ],
+       "columnData": [
+        [
+         "Interest from deposit",
+         "KOTAK MAHINDRA BANK LIMITED (AAACK4409J.AZ202)"
+        ]
+       ]
+      },
+      "l2": {
+       "columnLabel": [
+        {
+         "name": "Account Number"
+        },
+        {
+         "name": "Account Type"
+        },
+        {
+         "name": "Interest amount"
+        }
+       ],
+       "columnData": [
+        [
+         "",
+         "Time deposit",
+         41300
+        ]
+       ]
+      }
+     },
+     {
+      "title": "Interest from savings bank",
+      "l1Src": "AIS_SFT_ACNT",
+      "l1": {
+       "columnLabel": [
+        {
+         "name": "Information Description"
+        },
+        {
+         "name": "Information Source"
+        }
+       ],
+       "columnData": [
+        [
+         "Interest from savings bank",
+         "STATE BANK OF INDIA (AAACS8577K.AB123)"
+        ]
+       ]
+      },
+      "l2": {
+       "columnLabel": [
+        {
+         "name": "Account Number"
+        },
+        {
+         "name": "Account Type"
+        },
+        {
+         "name": "Interest amount"
+        }
+       ],
+       "columnData": [
+        [
+         "20145562031",
+         "Saving",
+         412
+        ]
+       ]
+      }
+     },
+     {
+      "title": "Dividend",
+      "l1Src": "AIS_SFT_PRSN",
+      "l1": {
+       "columnLabel": [
+        {
+         "name": "Information Description"
+        },
+        {
+         "name": "Information Source"
+        }
+       ],
+       "columnData": [
+        [
+         "Dividend",
+         "NTPC LIMITED (AAACN0255D.AZ303)"
+        ]
+       ]
+      },
+      "l2": {
+       "columnLabel": [
+        {
+         "name": "Dividend Amount"
+        }
+       ],
+       "columnData": [
+        [
+         3600
+        ]
+       ]
+      }
+     },
+     {
+      "title": "Dividend",
+      "l1Src": "AIS_SFT_PRSN",
+      "l1": {
+       "columnLabel": [
+        {
+         "name": "Information Description"
+        },
+        {
+         "name": "Information Source"
+        }
+       ],
+       "columnData": [
+        [
+         "Dividend",
+         "POWER GRID LTD (AAACP0252G.AZ304)"
+        ]
+       ]
+      },
+      "l2": {
+       "columnLabel": [
+        {
+         "name": "Dividend Amount"
+        }
+       ],
+       "columnData": [
+        [
+         2250
+        ]
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

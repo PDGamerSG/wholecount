@@ -1,69 +1,73 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { ChevronRight, Plus } from "lucide-react";
+import Link from "next/link";
+import { FindingList } from "@/components/finding-list";
+import { BlindSpots, Screen } from "@/components/screen";
+import { Tally } from "@/components/tally";
+import { isOpen, statusLine } from "@/components/words";
+import { Button } from "@/components/ui/button";
+import { useFamilyCheck } from "@/data/store";
+import { checkFamily } from "@/engine/check";
+import { roughRupees } from "@/engine/money";
+
+export default function FamilyCheck() {
+  const { family, view, viewerId, nameOf } = useFamilyCheck();
+  const needsStatement = !family.outside[viewerId]?.tax;
+  const me = view.people.find((p) => p.personId === viewerId)!;
+  const mine = me.findings.filter(isOpen);
+  const total = view.people.reduce((s, p) => s + p.toLookAt, 0);
+  // Only the number of records compared is shown for others, never what they are.
+  const compared = Object.fromEntries(checkFamily(family).people.map((p) => [p.personId, p.findings.length]));
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <Screen
+      title={total === 0 ? "Nothing in your family’s records needs a look" : total === 1 ? "One thing in your family needs a look" : `${total} things in your family need a look`}
+      lead={`${roughRupees(view.linkedTotal)} is linked so far. Records that don’t agree may mean the real total is different.`}
+    >
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+        {view.people.map((p) => {
+          const own = p.personId === viewerId;
+          const marks = own
+            ? { list: p.findings, open: new Set(p.findings.filter(isOpen).map((f) => f.id)) }
+            : (() => {
+                const list = Array.from({ length: compared[p.personId] }, (_, i) => ({ id: `${p.personId}-${i}` }));
+                return { list, open: new Set(list.slice(0, p.toLookAt).map((f) => f.id)) };
+              })();
+          return (
+            <li key={p.personId}>
+              <Link href={`/person/${p.personId}`} className="flex min-h-20 items-center gap-4 px-4 py-3 active:bg-secondary">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-lg leading-tight font-semibold">{own ? `${nameOf(p.personId)} (you)` : nameOf(p.personId)}</span>
+                  <span className={p.toLookAt ? "font-medium text-gap-ink" : "text-muted-foreground"}>{statusLine(p)}</span>
+                </span>
+                <Tally findings={marks.list} open={marks.open} className="h-9 w-24 shrink-0" />
+                <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="-mt-5 text-[0.9375rem] text-muted-foreground">Each notch is one thing we compared. Gold means the matching half is missing.</p>
+
+      {needsStatement && (
+        <section className="rounded-xl bg-primary p-5 text-primary-foreground">
+          <h2 className="text-xl">Your check is not complete</h2>
+          <p className="mt-1.5 text-primary-foreground/80">Add your tax statement to see which of your accounts nobody has linked yet.</p>
+          <Button nativeButton={false} render={<Link href="/add" />} variant="secondary" className="mt-4 h-11 px-4 text-base">
+            <Plus aria-hidden /> Add tax statement
+          </Button>
+        </section>
+      )}
+
+      {mine.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-xl">Yours to look at</h2>
+          <FindingList findings={mine} />
+        </section>
+      )}
+      {!needsStatement && me.recordsAdded < 3 && <p className="rounded-xl border bg-card p-4">Your credit report is not added yet, so we could not check for loans you may not know.</p>}
+      <BlindSpots />
+    </Screen>
   );
 }

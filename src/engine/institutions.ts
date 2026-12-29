@@ -51,7 +51,7 @@ const SHOWN: Record<string, string> = {
   sbi: "State Bank of India", "hdfc bank": "HDFC Bank", "icici bank": "ICICI Bank", "axis bank": "Axis Bank",
   "kotak bank": "Kotak Mahindra Bank", pnb: "Punjab National Bank", "bank of baroda": "Bank of Baroda", "india post": "India Post",
 };
-const SHORT = new Set(["dbs", "itc", "ongc", "ntpc", "lic", "tcs", "cdsl", "nsdl", "idfc", "rbl", "iob", "uco", "l&t"]);
+const SHORT = new Set(["dbs", "sbi", "hdfc", "icici", "itc", "ongc", "ntpc", "lic", "tcs", "cdsl", "nsdl", "idfc", "rbl", "iob", "uco", "l&t"]);
 
 /** A name people recognise, from the capitals and codes official records use. */
 export function displayName(name: string): string {
@@ -59,6 +59,7 @@ export function displayName(name: string): string {
   if (known) return known;
   return name
     .replace(/\s*\([^)]*\)/g, "")
+    .replace(/^the\s+/i, "")
     .replace(/\s+(ltd|limited|pvt|private)\b\.?/gi, "")
     .trim()
     .split(/\s+/)

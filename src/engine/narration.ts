@@ -16,7 +16,7 @@ export function mentions(narration: string, company: string): boolean {
 }
 
 const LIFE_INSURER =
-  /\blic\b|life insurance corp|\b(hdfc|sbi|max|axis max|kotak|bajaj( allianz)?|star union dai ichi|canara hsbc|indiafirst|aegon|bandhan|shriram|edelweiss|bharti axa)\s*life\b|\btata aia\b|\bicici pru|\bpnb metlife\b|birla sun life ins|\blife ins(urance)?\b/i;
+  /\blic\b|life insurance corp|\b(hdfc|sbi|max|axis max|kotak|bajaj( allianz)?|star union dai ichi|canara hsbc|indiafirst|aegon|bandhan|shriram|edelweiss|bharti axa)\s*life\b|\btata aia\b|\bicici pru|\bpnb metlife\b|birla sun life ins|\b[a-z]+ life ins(urance)?\b|\blife ins(urance)?\b/i;
 
 export const isLifeInsurer = (t: Txn): boolean => t.amount < 0 && LIFE_INSURER.test(t.narration);
 
