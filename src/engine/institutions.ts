@@ -68,6 +68,8 @@ export function displayName(name: string): string {
     .replace(/^./, (c) => c.toUpperCase());
 }
 
+export const visibleDigits = (n?: string): number => visibleTail(n).length;
+
 export const lastFour = (n?: string): string => visibleTail(n).slice(-4);
 
 /** Banks that merged. Old names keep appearing in records, usually with old account numbers. */

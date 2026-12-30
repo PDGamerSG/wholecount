@@ -505,7 +505,7 @@
     "#197 mum:loan:loan:ln512"
    ]
   },
-  "msPerFamily": 0.81
+  "msPerFamily": 1.11
  },
  "Hard families": {
   "wholecount": {
@@ -1011,7 +1011,7 @@
     "#99 dad:loan:loan:ln297"
    ]
   },
-  "msPerFamily": 0.88
+  "msPerFamily": 1.52
  },
  "Unseen families": {
   "wholecount": {
@@ -1443,6 +1443,6 @@
     "#99 dad:loan:loan:ln230"
    ]
   },
-  "msPerFamily": 0.8
+  "msPerFamily": 1.29
  }
 }

@@ -29,6 +29,8 @@ export interface LinkedAccount {
   number?: string;
   holderIds: string[];
   balance: Paise;
+  /** The day the balance was true, when the source says so. */
+  asOf?: Day;
   /** Deposits only. */
   principal?: Paise;
   ratePct?: number;
@@ -93,7 +95,7 @@ export interface Family {
   outside: Record<string, OutsideRecords>;
 }
 
-export type FindingKind = "account" | "loan" | "money_move";
+export type FindingKind = "account" | "loan" | "money_move" | "double";
 export type Verdict = "explained" | "look" | "cannot_tell";
 export type RecordName = "accounts" | "tax" | "credit";
 

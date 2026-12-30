@@ -9,7 +9,7 @@ const text = z.string().max(300);
 const person = z.object({ id, name: text, relation: text, guardianId: id.optional() });
 const txn = z.object({ id, date: day, amount: paise, narration: text });
 const account = z.object({
-  id, kind: z.enum(["savings", "deposit", "demat", "fund"]), institution: text, number: text.optional(), holderIds: z.array(id).min(1).max(6), balance: paise,
+  id, kind: z.enum(["savings", "deposit", "demat", "fund"]), institution: text, number: text.optional(), holderIds: z.array(id).min(1).max(6), balance: paise, asOf: day.optional(),
   principal: paise.positive().optional(), ratePct: z.number().min(0).max(25).optional(), openedOn: day.optional(), maturesOn: day.optional(), closedOn: day.optional(),
   coverage: z.object({ from: day, to: day }).optional(), txns: z.array(txn).max(20_000).optional(), holdings: z.array(text).max(2_000).optional(),
 });
@@ -36,7 +36,7 @@ export const checkRequest = z
   .object({
     viewerId: id,
     family,
-    answers: z.record(z.string(), z.enum(["linked", "closed", "known", "not_mine", "not_sure"])).default({}),
+    answers: z.record(z.string(), z.enum(["linked", "closed", "known", "not_mine", "not_sure", "same", "different"])).default({}),
     shares: z.array(z.object({ findingId: z.string(), withId: id })).max(500).default([]),
   })
   .refine((r) => r.family.people.some((p) => p.id === r.viewerId && !p.guardianId), "The viewer must be an adult in the family.");

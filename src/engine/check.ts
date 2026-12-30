@@ -1,12 +1,13 @@
+import { countOnce } from "./count-once";
 import { findForgottenAccounts } from "./findings/accounts";
 import { findUnknownLoans } from "./findings/loans";
 import { findOddMoneyMoves } from "./findings/money-moves";
 import type { Family, Finding, FindingKind, Paise } from "./types";
 
 /** What the owner said about a finding. */
-export type Answer = "linked" | "closed" | "known" | "not_mine" | "not_sure";
+export type Answer = "linked" | "closed" | "known" | "not_mine" | "not_sure" | "same" | "different";
 export type Answers = Record<string, Answer>;
-const SETTLES: ReadonlySet<Answer> = new Set(["linked", "closed", "known"]);
+const SETTLES: ReadonlySet<Answer> = new Set(["linked", "closed", "known", "same", "different"]);
 
 /** "agree" needs all three records. Fewer is "partly", so silence is never mistaken for safety. */
 export type Status = "look" | "agree" | "partly" | "not_checked";
@@ -25,9 +26,13 @@ export interface PersonResult {
 export interface FamilyResult {
   people: PersonResult[];
   linkedTotal: Paise;
+  /** Left out of the total because the same account was added twice. */
+  countedOnce: Paise;
+  /** Still in the total, but may be a second copy. */
+  maybeTwice: Paise;
 }
 
-const URGENCY: Record<FindingKind, number> = { loan: 0, money_move: 1, account: 2 };
+const URGENCY: Record<FindingKind, number> = { loan: 0, money_move: 1, account: 2, double: 3 };
 const OPEN = { look: 0, cannot_tell: 1, explained: 2 };
 const isOpen = (f: CheckedFinding) => f.verdict !== "explained" && !(f.answer && SETTLES.has(f.answer));
 
@@ -35,18 +40,19 @@ function rank(f: CheckedFinding): number {
   return (isOpen(f) ? OPEN[f.verdict] : 3) * 10 + URGENCY[f.kind];
 }
 
-export function checkFamily(family: Family, answers: Answers = {}): FamilyResult {
+export function checkFamily(added: Family, answers: Answers = {}): FamilyResult {
+  const { family, findings: doubles, countedOnce, maybeTwice } = countOnce(added, answers);
   const people = family.people.filter((p) => !p.guardianId).map(({ id }): PersonResult => {
     const outside = family.outside[id] ?? {};
     const recordsAdded = [family.accounts.some((a) => a.holderIds.includes(id)), !!outside.tax, !!outside.credit].filter(Boolean).length;
-    const findings = [...findUnknownLoans(family, id), ...findOddMoneyMoves(family, id), ...findForgottenAccounts(family, id)]
+    const findings = [...findUnknownLoans(family, id), ...findOddMoneyMoves(family, id), ...findForgottenAccounts(family, id), ...doubles.filter((f) => f.personId === id)]
       .map((f): CheckedFinding => ({ ...f, answer: answers[f.id] }))
       .sort((a, b) => rank(a) - rank(b) || b.amount - a.amount);
     const toLookAt = findings.filter(isOpen).length;
     const status: Status = toLookAt ? "look" : recordsAdded === 3 ? "agree" : recordsAdded ? "partly" : "not_checked";
     return { personId: id, status, recordsAdded, toLookAt, findings, hidden: false };
   });
-  return { people, linkedTotal: family.accounts.reduce((s, a) => s + a.balance, 0) };
+  return { people, linkedTotal: family.accounts.reduce((s, a) => s + a.balance, 0), countedOnce, maybeTwice };
 }
 
 export interface Share { findingId: string; withId: string }
