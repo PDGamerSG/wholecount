@@ -25,14 +25,14 @@ Each result is *explained*, *needs a look* or *cannot tell*. A finding goes to i
 
 ## How well it works
 
-100 made-up families, written after the engine was finished and run once:
+100 made-up families, written separately from the engine and without sight of its code, run once:
 
-| Method | Problems found | False alarms per family |
-|---|---|---|
-| Simple rules | 71.5% | 1.64 |
-| **Wholecount** | **85.7%** | **0.90** |
+| Method | Hidden accounts found | All problems raised | False alarms per family | Family total right |
+|---|---|---|---|---|
+| Simple rules | 106/203 | 256/399 | 2.60 | 0/100 |
+| **Wholecount** | **203/203** | **354/399** | **0.91** | **100/100** |
 
-It got some things wrong, and most were then fixed. See [the first run](results/unseen-first-run.md) and [all current results](results/benchmark.md). These are made-up families, not real-world accuracy.
+It got some things wrong: it missed 45 of 46 stopped pensions and rents, and one merged bank caused 73 false alarms. Both were then fixed. See [the first run](results/outside-first-run.md) and [the earlier results](results/benchmark.md). These are made-up families, not real-world accuracy.
 
 ## Run it
 

@@ -28,7 +28,7 @@ export default function FindingPage() {
 
   return (
     <Screen back={{ href: `/demo/person/${f.personId}`, label: mine ? "What we compared" : `Shared by ${owner}` }} title={f.title} lead={f.why}>
-      {!mine && <p className="rounded-xl border bg-card p-4">These are {owner}’s records. “You” here means {owner}.</p>}
+      {!mine && <p className="rounded-xl border bg-card p-4">These are {owner}’s records. “You” here means {owner}.{chosen && ` ${owner} answered: “${chosen.label}”.`}</p>}
       <section className="rounded-xl border bg-card p-4" aria-label="The records side by side">
         <Compare slips={slips(f)} />
       </section>
@@ -101,7 +101,9 @@ export default function FindingPage() {
                   variant="outline"
                   aria-pressed={on}
                   className="h-11 rounded-full px-4 text-base aria-pressed:border-match aria-pressed:bg-match-soft aria-pressed:text-match"
-                  onClick={() => {
+                  onClick={(e) => {
+                    // The second half of a double click would undo the first.
+                    if (e.detail > 1) return;
                     if (on) unshare(f.id, p.id);
                     else share(f, p.id);
                     toast(on ? `${p.name} can no longer see this` : `Shared with ${p.name}`);

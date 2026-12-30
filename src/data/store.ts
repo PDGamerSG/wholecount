@@ -20,10 +20,23 @@ interface DemoState {
   share: (finding: Seen, withId: string) => void;
   unshare: (findingId: string, withId: string) => void;
   addStatement: (personId: string, s: TaxStatement) => void;
+  /** Goes up on every reset, so open screens drop what they were showing. */
+  round: number;
   reset: () => void;
 }
 
 const start = { viewerId: "asha", answers: {}, shares: [], statements: {} };
+
+/** Some browsers block storage. Then the demo still works, until the page is reloaded. */
+function tabStorage(): Storage {
+  try {
+    sessionStorage.getItem("");
+    return sessionStorage;
+  } catch {
+    const kept = new Map<string, string>();
+    return { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) } as Storage;
+  }
+}
 
 /** Kept in this browser tab only. Closing the tab forgets everything. */
 export const useDemo = create<DemoState>()(
@@ -41,9 +54,10 @@ export const useDemo = create<DemoState>()(
       share: ({ id: findingId, amount }, withId) => set((s) => ({ shares: [...s.shares.filter((x) => x.findingId !== findingId || x.withId !== withId), { findingId, withId, amount }] })),
       unshare: (findingId, withId) => set((s) => ({ shares: s.shares.filter((x) => x.findingId !== findingId || x.withId !== withId) })),
       addStatement: (id, statement) => set((s) => ({ statements: { ...s.statements, [id]: statement } })),
-      reset: () => set(start),
+      round: 0,
+      reset: () => set((s) => ({ ...start, round: s.round + 1 })),
     }),
-    { name: "wholecount-demo", storage: createJSONStorage(() => sessionStorage), skipHydration: true },
+    { name: "wholecount-demo", storage: createJSONStorage(tabStorage), skipHydration: true },
   ),
 );
 

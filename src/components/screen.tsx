@@ -1,7 +1,13 @@
+"use client";
+
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
+import { useEffect } from "react";
 
 export function Screen({ back, title, lead, children }: { back?: { href: string; label: string }; title: string; lead?: React.ReactNode; children: React.ReactNode }) {
+  useEffect(() => {
+    document.title = `${title} | Wholecount`;
+  }, [title]);
   return (
     <div className="px-5 pt-5 pb-12">
       {back && (

@@ -176,3 +176,48 @@ test("Corporation Bank became Union Bank of India", () => {
   const f = family([savings({ institution: "Union Bank of India", number: "XXXX9999" })], { dad: tax(row({ category: "savings_interest", reporter: "CORPORATION BANK", accountNumber: "123456784444", amount: 900 * RUPEE })) });
   expect(findForgottenAccounts(f, "dad")[0].verdict).toBe("cannot_tell");
 });
+
+describe("reasons shown to the owner", () => {
+  test("a child's deposit is named as the reason it fits", () => {
+    const kid = deposit({ holderIds: ["kid"] });
+    const [f] = findForgottenAccounts(family([kid], { me: tax(row({ amount: interestInYear(kid, 2025) })) }), "me");
+    expect(f.tested.find((t) => /child/.test(t.reason))!.fits).toBe(true);
+  });
+  test("an account that is not linked can never be ruled out", () => {
+    expect(loans([], hdfc())[0].tested.find((t) => /not linked/.test(t.reason))!.fits).toBe("unknown");
+  });
+  test("the money a deposit paid out is shown, not the money put in", () => {
+    const d = deposit({ institution: "HDFC Bank", principal: 2 * LAKH, openedOn: "2025-12-05", maturesOn: "2026-12-05", closedOn: "2026-12-05", balance: 0 });
+    const [f] = findOddMoneyMoves(family([d, savings({ txns: [txn("2026-12-05", 214_000 * RUPEE, "FD PROCEEDS"), txn("2026-12-08", -2 * LAKH, "NEFT HDFC LIFE INSURANCE CO")] })]), "dad");
+    expect(f.evidence[0].amount).toBe(214_000 * RUPEE);
+  });
+});
+
+/** Found by the families in src/outside, written without sight of the engine. */
+describe("cases from the outside families", () => {
+  const canara = (number: string, linked: Partial<LinkedAccount>) =>
+    findForgottenAccounts(family([savings({ institution: "Syndicate Bank", ...linked })], { dad: tax(row({ category: "savings_interest", reporter: "CANARA BANK", accountNumber: number, amount: 5_000 * RUPEE })) }), "dad")[0].verdict;
+  test("a merger is known in both directions", () => {
+    expect(canara("77001234 1389", { number: "XXXX1389" })).toBe("explained");
+    expect(canara("77001234 1389", { number: "XXXX9999" })).toBe("cannot_tell");
+  });
+  test("deposits linked under the old bank name explain the new name's interest", () => {
+    const d = deposit({ institution: "Syndicate Bank" });
+    expect(findForgottenAccounts(family([d], { dad: tax(row({ reporter: "CANARA BANK", amount: interestInYear(d, 2025) })) }), "dad")[0].verdict).toBe("explained");
+  });
+  test("a bank's tax office is the bank", () => {
+    expect(sameInstitution("UNION BANK OF INDIA - TDS CELL (MUMU01234A)", "Union Bank of India")).toBe(true);
+  });
+  const months = (texts: string[], amount: number, count = 14) => Array.from({ length: count }, (_, i) => txn(new Date(Date.UTC(2025, 3 + i, 5)).toISOString().slice(0, 10), amount * RUPEE, texts[i % texts.length]));
+  const stopped = (txns: Txn[]) => findStoppedIncome(family([savings({ txns })]), "dad");
+  test("a pension in the bank's own shorthand", () => {
+    expect(stopped(months(["BY PEN CR/CPPC/PPO-7554/2025-04"], 22_500))).toMatchObject([{ verdict: "look", amount: 22_500 * RUPEE }]);
+  });
+  test("one tenant paying under two texts is one income", () => {
+    expect(stopped(months(["IMPS/P2A/K NAIR/HOUSE RENT B12", "UPI/K NAIR/FLAT B12 RENT"], 25_000))).toMatchObject([{ verdict: "look" }]);
+  });
+  test("two tenants paying the same rent are two incomes", () => {
+    const [a, b] = [months(["UPI/K NAIR/RENT"], 25_000), months(["UPI/M SHAH/RENT"], 25_000, 21)];
+    expect(stopped([...a, ...b])).toHaveLength(1);
+  });
+});

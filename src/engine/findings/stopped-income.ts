@@ -6,7 +6,7 @@ import { findForgottenAccounts, groupBy } from "./accounts";
 
 /** Income a family relies on without watching it. Salary is left out: its owner already knows. */
 const KINDS = [
-  { key: "pension", name: "pension", text: /\bpension|\bannuity/i },
+  { key: "pension", name: "pension", text: /\bpension|\bannuity|\bcppc\b|\bppo\b|\bpen (cr|credit)\b/i },
   { key: "rent", name: "rent", text: /\brent\b/i },
   { key: "interest", name: "deposit interest", text: /\b(fd|td|deposit|scss|mis)\b.*\bint(erest)?\b|\bint(erest)?\b.*\b(fd|td|deposit|scss|mis)\b/i },
 ] as const;
@@ -23,10 +23,25 @@ const middle = (n: number[]) => [...n].sort((a, b) => a - b)[Math.floor(n.length
 
 interface Habit { kind: Kind; payer: string; account: LinkedAccount; last: Txn; usual: Paise; rhythm: (typeof RHYTHMS)[number]; due: string }
 
+/**
+ * Payments from one payer. A bank can describe the same payer in two ways, so texts with about the same amount
+ * that never share a month are one payer. Two tenants paying the same rent do share months, so they stay apart.
+ */
+function payers(credits: Txn[]): Txn[][] {
+  const month = (t: Txn) => t.date.slice(0, 7);
+  const groups: Txn[][] = [];
+  for (const g of groupBy(credits, (t) => payeeKey(t.narration)).values()) {
+    const home = groups.find((h) => Math.abs(middle(h.map((t) => t.amount)) - middle(g.map((t) => t.amount))) <= middle(h.map((t) => t.amount)) * 0.1 && !h.some((t) => g.some((x) => month(x) === month(t))));
+    if (home) home.push(...g);
+    else groups.push([...g]);
+  }
+  return groups.map((g) => g.sort((a, b) => (a.date < b.date ? -1 : 1)));
+}
+
 function habits(account: LinkedAccount): Habit[] {
   const credits = (account.txns ?? []).filter((t) => t.amount > 0).sort((a, b) => (a.date < b.date ? -1 : 1));
   return KINDS.flatMap((kind) =>
-    [...groupBy(credits.filter((t) => kind.text.test(t.narration)), (t) => payeeKey(t.narration)).values()].flatMap((all): Habit[] => {
+    payers(credits.filter((t) => kind.text.test(t.narration))).flatMap((all): Habit[] => {
       // A token credit under the same text is not the income itself.
       const usual = middle(all.map((t) => t.amount));
       const group = all.filter((t) => t.amount >= usual * 0.5);

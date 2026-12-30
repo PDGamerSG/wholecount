@@ -17,9 +17,10 @@ test("finds nearly everything in everyday families without crying wolf", () => {
 
 test("no person's findings ever mention an account they do not hold", () => {
   for (const made of makeSet(60, "unseen")) {
+    const all = wholecount(made);
     for (const p of made.family.people) {
       const theirs = made.family.accounts.filter((a) => !a.holderIds.includes(p.id) && !a.holderIds.some((h) => made.family.people.find((x) => x.id === h)?.guardianId === p.id));
-      const text = JSON.stringify(wholecount(made).filter((f) => f.personId === p.id));
+      const text = JSON.stringify(all.filter((f) => f.personId === p.id));
       for (const a of theirs) expect(text).not.toContain(`"${a.id}"`);
     }
   }
