@@ -3,9 +3,11 @@ import Link from "next/link";
 import { FamilyStick, type StickPerson } from "@/components/home/family-stick";
 import { site } from "@/components/home/site";
 import { ButtonLink } from "@/components/button-link";
+import { Compare } from "@/components/tally";
 import { isOpen, slips, testedLabel } from "@/components/words";
 import { mehtaFamily } from "@/data/mehta-family";
-import { checkFamily } from "@/engine/check";
+import { checkFamily, type FamilyResult } from "@/engine/check";
+import { rupees } from "@/engine/money";
 import ownerView from "../../public/screens/ramesh-own.webp";
 import familyView from "../../public/screens/ramesh-from-asha.webp";
 
@@ -42,18 +44,21 @@ const limits = [
 ];
 
 export default function Home() {
-  const checked = checkFamily(mehtaFamily).people;
+  const checked = checkFamily(mehtaFamily);
+  // The same family if the joint deposit is wrongly kept as two.
+  const copied = checkFamily(mehtaFamily, { "dad:double:mum-sbi-2": "different" });
+  const sbi = (r: FamilyResult) => r.people.flatMap((p) => p.findings).find((f) => f.id === "dad:account:2025:deposit:sbi")!;
   const people: StickPerson[] = mehtaFamily.people
     .filter((p) => !p.guardianId)
     .map((p) => ({
       id: p.id,
       name: p.name,
-      notches: (checked.find((c) => c.personId === p.id)?.findings ?? []).map((f) => ({
+      notches: (checked.people.find((c) => c.personId === p.id)?.findings ?? []).map((f) => ({
         id: f.id,
         gap: isOpen(f) ? { id: f.id, title: f.title, why: f.why, slips: slips(f) } : undefined,
       })),
     }));
-  const deposit = checked.flatMap((p) => p.findings).find((f) => f.id === "dad:account:2025:deposit:sbi")!;
+  const deposit = sbi(checked);
 
   return (
     <>
@@ -68,7 +73,7 @@ export default function Home() {
           <a href="#results" className="hidden rounded-lg px-3 py-2.5 font-medium hover:bg-secondary md:block">
             Test results
           </a>
-          <a href={site.code} className="rounded-lg px-3 py-2.5 font-medium hover:bg-secondary">
+          <a href={site.code} className="hidden rounded-lg px-3 min-[360px]:block py-2.5 font-medium hover:bg-secondary">
             Code
           </a>
           <ButtonLink href="/demo" className="h-11 px-4 text-base">
@@ -133,6 +138,26 @@ export default function Home() {
           </table>
         </section>
 
+        <section className="wrap pt-24 lg:pt-32">
+          <h2 className="heading max-w-[24ch]">It counts each account once, or the copy hides something</h2>
+          <p className="mt-5 max-w-[62ch] text-lg text-muted-foreground">
+            Ramesh and Sunita hold one deposit together, and both added it. Counted twice, it adds {rupees(copied.linkedTotal - checked.linkedTotal)} that does not exist. It also seems to earn
+            interest twice, which covers up part of what is missing.
+          </p>
+          <div className="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-16">
+            {[
+              { name: "Added twice, counted twice", total: copied.linkedTotal, gap: sbi(copied) },
+              { name: "Added twice, counted once", total: checked.linkedTotal, gap: sbi(checked) },
+            ].map((c) => (
+              <div key={c.name}>
+                <h3 className="text-xl font-semibold">{c.name}</h3>
+                <p className="figures mt-1 mb-5 text-muted-foreground">Family total {rupees(c.total)}</p>
+                <Compare slips={slips(c.gap)} />
+              </div>
+            ))}
+          </div>
+        </section>
+
         <section className="mt-24 bg-primary text-primary-foreground lg:mt-32">
           <div className="wrap grid gap-12 py-20 lg:grid-cols-[5fr_6fr] lg:gap-16 lg:py-28">
             <div>
@@ -182,19 +207,19 @@ export default function Home() {
             {results.map((r) => (
               <div key={r.name}>
                 <h3 className="text-lg font-semibold">{r.name}</h3>
-                <dl className="mt-4 space-y-4">
+                <ul className="mt-4 space-y-4">
                   {r.bars.map(([name, value, label], i) => (
-                    <div key={name}>
+                    <li key={name}>
                       <div className="mb-1.5 flex justify-between gap-4">
-                        <dt className={i ? "font-semibold" : "text-muted-foreground"}>{name}</dt>
-                        <dd className={i ? "figures font-semibold" : "figures text-muted-foreground"}>{label}</dd>
+                        <span className={i ? "font-semibold" : "text-muted-foreground"}>{name}</span>
+                        <span className={i ? "figures font-semibold" : "figures text-muted-foreground"}>{label}</span>
                       </div>
                       <div className="h-9 rounded-sm bg-secondary" aria-hidden>
                         <div className={i ? "h-full rounded-sm bg-primary" : "h-full rounded-sm bg-input"} style={{ width: `${(value / r.full) * 100}%` }} />
                       </div>
-                    </div>
+                    </li>
                   ))}
-                </dl>
+                </ul>
               </div>
             ))}
           </div>

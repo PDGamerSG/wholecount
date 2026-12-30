@@ -29,7 +29,12 @@ const fromBase64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0
 
 export async function openStatement(text: string, owner?: { pan: string; dateOfBirth: Day }): Promise<unknown> {
   const body = text.replace(/^\uFEFF/, "").trim();
-  if (body.startsWith("{")) return JSON.parse(body);
+  if (body.startsWith("{"))
+    try {
+      return JSON.parse(body);
+    } catch {
+      throw new Error("This file is damaged. Download it again.");
+    }
   if (!/^[0-9a-f]{64}/i.test(body)) throw new Error("This is not a tax statement file. Choose the JSON download.");
   if (!owner) throw new Error("This file is locked. Enter the PAN and date of birth it belongs to.");
 

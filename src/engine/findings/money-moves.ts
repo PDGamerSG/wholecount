@@ -30,7 +30,7 @@ export function findOddMoneyMoves(family: Family, personId: string): Finding[] {
   const claimed = new Set<string>();
 
   /** Is this the first time money goes to this insurer? */
-  function newPolicy(pay: Seen, after?: LinkedAccount): Finding {
+  function newPolicy(pay: Seen, after?: { deposit: LinkedAccount; arrived: number }): Finding {
     const key = insurerKey(pay.narration);
     handledInsurers.add(key);
     const before = txns.filter((t) => isLifeInsurer(t) && insurerKey(t.narration) === key && t.date < pay.date);
@@ -49,7 +49,7 @@ export function findOddMoneyMoves(family: Family, personId: string): Finding[] {
         : `Nothing went to this insurer in the ${Math.floor(history / 30)} months before. It looks new, not a renewal.`,
       evidence: [
         after
-          ? { record: "accounts", says: `Deposit matured on ${after.closedOn ?? after.maturesOn}`, amount: after.principal }
+          ? { record: "accounts", says: `Your deposit ended on ${after.deposit.closedOn ?? after.deposit.maturesOn} and paid out`, amount: after.arrived }
           : { record: "accounts", says: "Earlier payments to this insurer", amount: before.length ? -before.at(-1)!.amount : undefined },
         { record: "accounts", says: `Paid on ${pay.date}: ${pay.narration}`, amount: -pay.amount },
       ],
@@ -113,7 +113,7 @@ export function findOddMoneyMoves(family: Family, personId: string): Finding[] {
 
     if (renewed) explained("The money went into a new deposit.");
     else if (!next) explained("The money arrived and stayed in your account.");
-    else if (isLifeInsurer(next)) findings.push(newPolicy(next, d));
+    else if (isLifeInsurer(next)) findings.push(newPolicy(next, { deposit: d, arrived: arrived.amount }));
     else {
       const ownAccount = mine.some((a) => a.id !== next.account.id && a.kind !== "deposit" && (a.txns ?? []).some((t) => t.amount === -next.amount && Math.abs(daysBetween(next.date, t.date)) <= 3));
       const key = payeeKey(next.narration);

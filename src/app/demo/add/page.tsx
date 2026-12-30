@@ -15,7 +15,13 @@ import type { TaxStatement } from "@/engine/types";
 
 const ICON = { deposit: PiggyBank, savings: Landmark, demat: TrendingUp };
 
-export default function AddStatement() {
+/** Starts again for another person and after "Start over", so nobody sees someone else's file. */
+export default function AddPage() {
+  const { viewerId, round } = useDemo();
+  return <AddStatement key={`${viewerId} ${round}`} />;
+}
+
+function AddStatement() {
   const { viewerId, nameOf } = useFamilyCheck();
   const addStatement = useDemo((s) => s.addStatement);
   const picker = useRef<HTMLInputElement>(null);
@@ -44,15 +50,28 @@ export default function AddStatement() {
     }
   }
 
+  async function trySample() {
+    setError("");
+    setBusy(true);
+    try {
+      const file = await fetch("/sample/rohan_2025-26_AIS.json");
+      if (!file.ok) throw new Error();
+      await open(await file.text(), "rohan_2025-26_AIS.json");
+    } catch {
+      setError("The made-up statement could not be loaded. Check your connection and try again.");
+      setBusy(false);
+    }
+  }
+
   if (read) {
     const places = startHere(read.statement);
     return (
       <Screen
         back={{ href: "/demo", label: "Family" }}
-        title={places.length === 1 ? "We found 1 place with your money" : `We found ${places.length} places with your money`}
-        lead={`From the year April ${read.statement.startYear} to March ${read.statement.startYear + 1}. Link the ones you still use.`}
+        title={places.length === 0 ? "This statement lists no accounts" : places.length === 1 ? "We found 1 place with your money" : `We found ${places.length} places with your money`}
+        lead={`From the year April ${read.statement.startYear} to March ${read.statement.startYear + 1}. ${places.length ? "Link the ones you still use." : "Check that you chose the right year."}`}
       >
-        <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+        <ul className="divide-y overflow-hidden rounded-xl border bg-card empty:hidden">
           {places.map((p) => {
             const Icon = ICON[p.kind];
             return (
@@ -71,6 +90,9 @@ export default function AddStatement() {
         <ButtonLink href={`/demo/person/${viewerId}`} className="h-12 w-full text-base">
           Compare with my linked accounts
         </ButtonLink>
+        <Button variant="outline" className="h-12 w-full text-base" onClick={() => setRead(undefined)}>
+          Add a different file
+        </Button>
       </Screen>
     );
   }
@@ -111,7 +133,8 @@ export default function AddStatement() {
             ref={picker}
             type="file"
             accept=".json,application/json"
-            className="sr-only"
+            className="hidden"
+            tabIndex={-1}
             aria-label="Tax statement file"
             onChange={async (e) => {
               const file = e.target.files?.[0];
@@ -119,8 +142,8 @@ export default function AddStatement() {
               if (file) await open(await file.text(), file.name);
             }}
           />
-          <Button disabled={busy} className="h-12 text-base" onClick={async () => open(await (await fetch("/sample/rohan_2025-26_AIS.json")).text(), "rohan_2025-26_AIS.json")}>
-            Try a made-up statement
+          <Button disabled={busy} className="h-12 text-base" onClick={trySample}>
+            {busy ? "Opening…" : "Try a made-up statement"}
           </Button>
           <Button variant="outline" disabled={busy} className="h-12 text-base" onClick={() => picker.current?.click()}>
             <FileText aria-hidden /> Choose a file

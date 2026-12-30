@@ -28,6 +28,7 @@ const family = z
     accounts: z.array(account).max(500),
     outside: z.record(id, z.object({ tax: tax.optional(), credit: z.object({ asOf: day, loans: z.array(loan).max(500) }).optional() })),
   })
+  .refine((f) => new Set(f.people.map((p) => p.id)).size === f.people.length, "Each person needs their own id.")
   .refine((f) => {
     const known = new Set(f.people.map((p) => p.id));
     return f.accounts.every((a) => a.holderIds.every((h) => known.has(h))) && Object.keys(f.outside).every((p) => known.has(p)) && f.people.every((p) => !p.guardianId || known.has(p.guardianId));

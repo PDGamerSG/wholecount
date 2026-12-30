@@ -8,7 +8,7 @@ export default function DemoLayout({ children }: LayoutProps<"/demo">) {
   return (
     <>
       <Frame>{children}</Frame>
-      <Toaster position="bottom-center" theme="light" />
+      <Toaster position="top-center" theme="light" />
     </>
   );
 }

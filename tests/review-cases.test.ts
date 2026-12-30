@@ -176,3 +176,19 @@ test("Corporation Bank became Union Bank of India", () => {
   const f = family([savings({ institution: "Union Bank of India", number: "XXXX9999" })], { dad: tax(row({ category: "savings_interest", reporter: "CORPORATION BANK", accountNumber: "123456784444", amount: 900 * RUPEE })) });
   expect(findForgottenAccounts(f, "dad")[0].verdict).toBe("cannot_tell");
 });
+
+describe("reasons shown to the owner", () => {
+  test("a child's deposit is named as the reason it fits", () => {
+    const kid = deposit({ holderIds: ["kid"] });
+    const [f] = findForgottenAccounts(family([kid], { me: tax(row({ amount: interestInYear(kid, 2025) })) }), "me");
+    expect(f.tested.find((t) => /child/.test(t.reason))!.fits).toBe(true);
+  });
+  test("an account that is not linked can never be ruled out", () => {
+    expect(loans([], hdfc())[0].tested.find((t) => /not linked/.test(t.reason))!.fits).toBe("unknown");
+  });
+  test("the money a deposit paid out is shown, not the money put in", () => {
+    const d = deposit({ institution: "HDFC Bank", principal: 2 * LAKH, openedOn: "2025-12-05", maturesOn: "2026-12-05", closedOn: "2026-12-05", balance: 0 });
+    const [f] = findOddMoneyMoves(family([d, savings({ txns: [txn("2026-12-05", 214_000 * RUPEE, "FD PROCEEDS"), txn("2026-12-08", -2 * LAKH, "NEFT HDFC LIFE INSURANCE CO")] })]), "dad");
+    expect(f.evidence[0].amount).toBe(214_000 * RUPEE);
+  });
+});

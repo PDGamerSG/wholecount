@@ -38,7 +38,7 @@ function deposits(rows: TaxRow[], mine: LinkedAccount[], personId: string, start
 
     const tested: Tested[] = [
       { reason: "Listed twice, as interest and as tax deducted", fits: group.some((r) => r.source === "tds") && group.some((r) => r.source === "report") },
-      { reason: "A joint or child's deposit already linked", fits: linked.some((a) => a.holderIds.length > 1) },
+      { reason: "A joint or child's deposit already linked", fits: linked.some((a) => a.holderIds.length > 1 || a.holderIds[0] !== personId) },
       { reason: "A linked deposit that closed during the year", fits: linked.some((a) => !!a.closedOn) },
       { reason: "Several years of interest reported in one year", fits: allAtOnce && !closeEnough(gap, reported) },
     ];

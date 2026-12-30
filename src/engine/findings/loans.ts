@@ -58,7 +58,7 @@ export function findUnknownLoans(family: Family, personId: string): Finding[] {
       { reason: "Repayments leave a linked account", fits: paid || (sees.repayment && !maybe ? false : "unknown") },
       { reason: "You stood guarantee for someone", fits: loan.role === "guarantor" },
       { reason: "Repaid by someone else in the family. We never search other people's accounts", fits: received || paid ? false : "unknown" },
-      { reason: "Paid from a bank account that is not linked", fits: received || paid ? false : unlinked ? "unknown" : false },
+      { reason: "Paid from a bank account that is not linked", fits: received || paid ? false : "unknown" },
     ];
     const why =
       verdict === "explained" ? (received ? "The loan money arrived in an account you linked." : "Repayments leave an account you linked.")

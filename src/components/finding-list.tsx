@@ -14,7 +14,7 @@ export function FindingList({ findings }: { findings: CheckedFinding[] }) {
             <span className="min-w-0 flex-1">
               <span className="block leading-snug font-medium">{f.title}</span>
               <span className="figures block text-[0.9375rem] text-muted-foreground">
-                {f.kind === "loan" && f.amount === 0 ? "Nothing owed" : `${rupees(f.amount)}${f.kind === "account" ? " in the tax statement" : f.kind === "loan" ? " owed" : ""}`}
+                {f.kind === "loan" && f.amount === 0 ? "Nothing owed" : `${rupees(f.amount)}${f.kind === "account" ? (f.verdict !== "explained" && f.evidence[1].amount ? " not explained" : " in the tax statement") : f.kind === "loan" ? " owed" : ""}`}
               </span>
             </span>
             <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />

@@ -58,7 +58,7 @@ export function FamilyStick({ people, first }: { people: StickPerson[]; first: s
                         aria-pressed={n.id === chosen}
                         aria-label={`${p.name}: ${n.gap.title}`}
                         onClick={() => setChosen(n.id)}
-                        className="group relative h-full flex-1 cursor-pointer outline-none"
+                        className="group relative h-full flex-1 cursor-pointer outline-none after:absolute after:inset-y-0 after:-inset-x-1 after:rounded-md focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-white"
                       >
                         <span className="notch notch-up bg-gap transition-transform duration-200 ease-out group-hover:scale-125 group-focus-visible:scale-125 group-aria-pressed:scale-[1.45]" />
                         <span className="absolute top-1/2 left-1/2 mt-3 size-2 -translate-x-1/2 scale-0 rounded-full bg-gap transition-transform duration-200 ease-out group-focus-visible:scale-100 group-aria-pressed:scale-100" />
@@ -91,7 +91,7 @@ export function FamilyStick({ people, first }: { people: StickPerson[]; first: s
           <div>
             <h2 className="text-[1.65rem] lg:text-[2rem]">{gap.title}</h2>
             <p className="mt-3 max-w-[46ch] text-lg text-muted-foreground">{gap.why}</p>
-            <ButtonLink href={`/demo/look/${encodeURIComponent(gap.id)}`} onClick={switchDemo} variant="outline" className="mt-5 h-12 bg-card px-5 text-base">
+            <ButtonLink href={`/demo/look/${encodeURIComponent(gap.id)}?as=${owner.id}`} onClick={switchDemo} variant="outline" className="mt-5 h-12 bg-card px-5 text-base">
               See it on {owner.name}’s phone
             </ButtonLink>
           </div>

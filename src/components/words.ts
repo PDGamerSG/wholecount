@@ -11,7 +11,7 @@ export const testedLabel = (fits: boolean | "unknown", explained: boolean) => (f
 
 export function statusLine(p: PersonResult): string {
   if (p.status === "look") return p.toLookAt === 1 ? "1 thing to look at" : `${p.toLookAt} things to look at`;
-  if (p.status === "agree") return "Everything we compared agrees";
+  if (p.status === "agree") return "Nothing needs a look";
   if (p.status === "partly") return `${p.recordsAdded} of 3 records added`;
   return "Not checked yet";
 }
