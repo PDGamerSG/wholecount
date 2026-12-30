@@ -13,17 +13,12 @@ export function Frame({ children }: { children: React.ReactNode }) {
   }, []);
   return (
     <div className="mx-auto grid min-h-dvh max-w-6xl content-start lg:content-stretch lg:grid-cols-[minmax(0,1fr)_26.5rem] lg:gap-16 lg:px-10">
-      <aside className="border-b bg-secondary px-5 py-3 lg:flex lg:flex-col lg:justify-center lg:border-0 lg:bg-transparent lg:p-0">
-        <Link href="/" className="hidden text-5xl font-[650] tracking-tight [font-stretch:88%] lg:block">
+      <aside className="border-b bg-secondary px-5 py-3 lg:flex lg:flex-col lg:border-0 lg:bg-transparent lg:px-0 lg:py-10">
+        <Link href="/" className="-mx-1 mb-1 inline-block rounded-md px-1 text-xl font-[650] tracking-tight [font-stretch:88%] lg:mb-0 lg:self-start lg:text-2xl">
           Wholecount
         </Link>
-        <p className="mt-4 hidden max-w-md text-xl leading-snug text-muted-foreground lg:block">
-          Your family’s accounts, tax statements and credit reports, compared with each other. When two records that should agree don’t, the person they belong to finds out.
-        </p>
+        <h2 className="mt-16 hidden max-w-[14ch] text-6xl leading-none [font-stretch:80%] lg:block">Whose phone are you holding?</h2>
         <ViewAs />
-        <p className="mt-6 hidden max-w-md text-muted-foreground lg:block">
-          The Mehta family is made up. Switch people to see what each of them can and cannot see.
-        </p>
       </aside>
       <main className="pb-safe lg:my-8 lg:h-[calc(100dvh-4rem)] lg:max-h-[54rem] lg:self-center lg:overflow-y-auto lg:rounded-[2rem] lg:border lg:bg-background lg:shadow-[0_1px_0_#fff_inset,0_30px_60px_-30px_rgb(23_38_77/0.35)]">
         <div className={cn(!ready && "invisible")}>
@@ -34,13 +29,21 @@ export function Frame({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** What is worth opening on each phone, for someone seeing the demo for the first time. */
+const tryThis: Record<string, string> = {
+  asha: "Asha’s credit report has a loan she may not know about. Open it and tell Wholecount whether it is hers.",
+  dad: "Ramesh’s bank reported more interest than his deposits explain. Share that with Asha, then switch to her phone.",
+  mum: "Money from Sunita’s deposit went to a new life insurer. There is a date to decide by.",
+  rohan: "Rohan has added one of his three records. Add the made-up tax statement to see where his money is.",
+};
+
 function ViewAs() {
   const { adults, viewerId } = useFamilyCheck();
   const { viewAs, reset } = useDemo();
   return (
-    <fieldset className="lg:mt-10 lg:max-w-md">
-      <legend className="float-left mb-1.5 text-sm font-medium text-muted-foreground lg:mb-2 lg:text-base">Demo: whose phone is this?</legend>
-      <button type="button" onClick={reset} className="float-right text-sm font-medium text-muted-foreground underline-offset-4 hover:underline lg:text-base">
+    <fieldset className="lg:mt-8 lg:flex lg:max-w-md lg:flex-1 lg:flex-col">
+      <legend className="float-left mb-1.5 text-sm font-medium text-muted-foreground lg:sr-only">Whose phone are you holding?</legend>
+      <button type="button" onClick={reset} className="float-right -my-2 py-2 text-sm font-medium text-muted-foreground underline-offset-4 hover:underline lg:order-last lg:mt-auto lg:self-start lg:text-base">
         Start over
       </button>
       <div className="clear-both flex flex-wrap items-center gap-1.5">
@@ -50,12 +53,14 @@ function ViewAs() {
             type="button"
             aria-pressed={p.id === viewerId}
             onClick={() => viewAs(p.id)}
-            className="h-10 rounded-full border border-input bg-card px-3 text-base lg:px-4 font-medium transition-transform duration-150 ease-out active:scale-[0.97] aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            className="h-10 rounded-full border border-input bg-card px-3 text-base font-medium transition-[transform,background-color] lg:h-12 lg:px-5 lg:text-lg duration-150 ease-out active:scale-[0.97] aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
           >
             {p.name}
           </button>
         ))}
       </div>
+      <p className="mt-6 hidden min-h-24 text-xl leading-snug lg:block">{tryThis[viewerId]}</p>
+      <p className="mb-6 hidden text-muted-foreground lg:block">Everyone here is made up. Each person can open only their own findings, and anything shared with them.</p>
     </fieldset>
   );
 }

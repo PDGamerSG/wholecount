@@ -7,7 +7,7 @@ import { BlindSpots, Screen } from "@/components/screen";
 import { isOpen } from "@/components/words";
 import { useFamilyCheck } from "@/data/store";
 
-const home = { href: "/", label: "Family" };
+const home = { href: "/demo", label: "Family" };
 
 export default function PersonPage() {
   const { id } = useParams<{ id: string }>();

@@ -26,7 +26,7 @@ flowchart LR
 | `src/engine/findings` | One file per kind of finding |
 | `src/sim` | Made-up families and scoring |
 | `src/graph` | Who may see a finding, and lenders denied by several families |
-| `src/app` | Phone screens and one API route |
+| `src/app` | Home page, phone screens under `/demo`, and one API route |
 
 ## How each finding is decided
 
