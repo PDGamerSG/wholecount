@@ -41,7 +41,7 @@ export default function FindingPage() {
         </p>
       )}
 
-      {mine && f.verdict !== "explained" && (
+      {mine && (f.verdict !== "explained" || f.kind === "double") && (
         <section aria-live="polite">
           {chosen ? (
             <div className="rounded-xl border bg-card p-4">
@@ -61,10 +61,10 @@ export default function FindingPage() {
             </div>
           ) : (
             <>
-              <h2 className="mb-3 text-xl">What do you know about it?</h2>
+              <h2 className="mb-3 text-xl">{f.verdict === "explained" ? "Is this wrong?" : "What do you know about it?"}</h2>
               <div className="grid gap-2">
                 {choices(f).map((c, i) => (
-                  <Button key={c.answer} variant={i === 0 ? "default" : "outline"} className="h-12 text-base" onClick={() => answer(f, c.answer)}>
+                  <Button key={c.answer} variant={i === 0 && f.verdict !== "explained" ? "default" : "outline"} className="h-12 text-base" onClick={() => answer(f, c.answer)}>
                     {c.label}
                   </Button>
                 ))}

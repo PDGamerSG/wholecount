@@ -139,3 +139,21 @@ describe("the order records arrive in never matters", () => {
     expect(results(records).size).toBe(1);
   });
 });
+
+describe("the message says what was really done", () => {
+  const n = (id: string, number: string) => deposit({ id, number, balance: 5 * LAKH });
+  test("a record that fits two different accounts is asked about, never called counted once", () => {
+    const f = family([n("a", "000011117702"), n("b", "XXXXXX7702"), n("c", "000022227702")]);
+    expect(checkFamily(f)).toMatchObject({ linkedTotal: 15 * LAKH, countedOnce: 0, maybeTwice: 10 * LAKH });
+    expect(doubles(f, "dad").length).toBeGreaterThan(0);
+    for (const x of doubles(f, "dad")) expect(x).toMatchObject({ verdict: "cannot_tell" });
+    expect(JSON.stringify(doubles(f, "dad"))).not.toMatch(/counted once/);
+  });
+  test("after 'they are different' it no longer says counted once, and it is settled", () => {
+    const f = family([deposit({ id: "a" }), deposit({ id: "b", holderIds: ["mum"] })]);
+    const [{ id }] = doubles(f, "dad");
+    const [after] = doubles(f, "dad", { [id]: "different" });
+    expect(after.title).not.toMatch(/counted once/);
+    expect(of(f, "dad", { [id]: "different" }).toLookAt).toBe(0);
+  });
+});

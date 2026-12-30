@@ -64,10 +64,19 @@ export function countOnce(family: Family, answers: Answers = {}): Counted {
   const accounts = [...family.accounts].sort((a, b) => newerFirst(a, b) || a.id.localeCompare(b.id));
   const pairs = accounts.flatMap((x, i) => accounts.slice(i + 1).map((y) => ({ x, y, natural: sameAccount(x, y) }))).filter((p) => p.natural !== "no");
 
+  const now = pairs.map((p) => ({ ...p, now: decide(p.x, p.y, p.natural) }));
+  const answerFor = (x: LinkedAccount, y: LinkedAccount) => now.find((p) => (p.x === x && p.y === y) || (p.x === y && p.y === x))?.now ?? "no";
+  // One record can match two that certainly differ. Then it is not clear whose copy it is, so nothing is joined.
+  const groups = connected(accounts, now.filter((p) => p.now === "yes")).flatMap((g) => (g.some((x, i) => g.slice(i + 1).some((y) => answerFor(x, y) === "no")) ? g.map((x) => [x]) : [g]));
+  const merged = groups.map((g) => g.reduce(merge));
+  const place = new Map(groups.flatMap((g, i) => g.map((x) => [x, merged[i]] as const)));
+
   const findings = new Map<string, Finding>();
   // The same delivery received twice needs no words.
-  for (const { x, y, natural } of pairs.filter((p) => p.x.id !== p.y.id))
-    for (const q of askedOf(x, y)) if (natural === "yes" || !findings.has(q.id)) findings.set(q.id, describe(q.id, q.personId, q.own, natural));
+  for (const { x, y, natural } of pairs.filter((p) => p.x.id !== p.y.id)) {
+    const joined = place.get(x) === place.get(y);
+    for (const q of askedOf(x, y)) if (joined || !findings.has(q.id)) findings.set(q.id, describe(q.id, q.personId, q.own, joined, natural === "yes"));
+  }
 
   for (const { x, y } of pairs) {
     const asked = askedOf(x, y);
@@ -75,13 +84,6 @@ export function countOnce(family: Family, answers: Answers = {}): Counted {
     if (said.includes("same") && said.includes("different"))
       for (const q of asked) findings.set(q.id, { ...findings.get(q.id)!, verdict: "cannot_tell", disputed: true, why: "The holders of this account gave different answers, so both records stay in the total for now." });
   }
-
-  const now = pairs.map((p) => ({ ...p, now: decide(p.x, p.y, p.natural) }));
-  const answerFor = (x: LinkedAccount, y: LinkedAccount) => now.find((p) => (p.x === x && p.y === y) || (p.x === y && p.y === x))?.now ?? "no";
-  // One record can match two that certainly differ. Then it is not clear whose copy it is, so nothing is joined.
-  const groups = connected(accounts, now.filter((p) => p.now === "yes")).flatMap((g) => (g.some((x, i) => g.slice(i + 1).some((y) => answerFor(x, y) === "no")) ? g.map((x) => [x]) : [g]));
-  const merged = groups.map((g) => g.reduce(merge));
-  const place = new Map(groups.flatMap((g, i) => g.map((x) => [x, merged[i]] as const)));
 
   const inDoubt = connected(merged, now.filter((p) => p.now !== "no").map((p) => ({ x: place.get(p.x)!, y: place.get(p.y)! })));
   const sum = (as: LinkedAccount[]) => as.reduce((s, a) => s + a.balance, 0);
@@ -106,11 +108,10 @@ function connected<T>(items: T[], links: { x: T; y: T }[]): T[][] {
   return [...new Set(group.values())].map((g) => items.filter((i) => g.includes(i)));
 }
 
-function describe(id: string, personId: string, own: LinkedAccount, natural: Same): Finding {
+function describe(id: string, personId: string, own: LinkedAccount, sure: boolean, fits: boolean): Finding {
   const bank = own.kind === "demat" || own.kind === "fund" ? own.institution : displayName(own.institution);
   const ends = lastFour(own.number);
   const name = `${bank} ${KIND[own.kind]}${ends ? ` ending ${ends}` : ""}`;
-  const sure = natural === "yes";
   const what = own.kind === "deposit" ? "number, amount and start date" : own.kind === "savings" ? "number and bank entries" : "number and holdings";
   return {
     id, personId, kind: "double", institution: bank, amount: own.balance,
@@ -118,7 +119,9 @@ function describe(id: string, personId: string, own: LinkedAccount, natural: Sam
     title: sure ? `${name} is counted once` : `Is your ${name} a joint one?`,
     why: sure
       ? `It was added twice with the same ${what}, so the family total has it once.`
-      : "A record that looks like it was added twice. If it is the same account, the family total is too high.",
+      : fits
+        ? "It matches another record, but not clearly enough to join them. Both are in the total until you say."
+        : "A record that looks like it was added twice. If it is the same account, the family total is too high.",
     evidence: [
       { record: "accounts", says: "The record you added", amount: own.balance },
       { record: "accounts", says: sure ? "A second copy, left out of the total" : "A second record that may be the same account" },

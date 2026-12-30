@@ -57,6 +57,8 @@ export function choices(f: CheckedFinding): Choice[] {
       { answer: "known", label: "I took this loan", done: "You said this loan is yours" },
       { answer: "not_sure", label: "I'm not sure", done: "You marked this as not sure" },
     ];
+  // A copy that was joined can still be split again, if the holder says so.
+  if (f.kind === "double" && f.verdict === "explained") return [{ answer: "different", label: "These are two accounts", done: "" }];
   if (f.kind === "double")
     return [
       { answer: "same", label: "Yes, it is one account", done: "You said this is one account, so it is counted once" },
