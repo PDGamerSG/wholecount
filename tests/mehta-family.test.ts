@@ -10,6 +10,11 @@ test("the demo family tells exactly the story in the deck", () => {
   expect(result.linkedTotal).toBe(1_84_00_000_00);
 });
 
+test("the joint deposit both parents added is counted once, without asking either of them", () => {
+  expect(result.countedOnce).toBe(2_51_000_00);
+  for (const who of ["dad", "mum"]) expect(result.people.find((p) => p.personId === who)!.findings.find((f) => f.kind === "double")).toMatchObject({ verdict: "explained" });
+});
+
 test("Dad: 67,763 of SBI interest is unexplained, pointing to 9 to 10.4 lakh", () => {
   const [sbi, cosmos] = open("dad");
   expect(Math.round(sbi.amount / 100)).toBe(67_763);

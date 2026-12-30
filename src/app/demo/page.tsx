@@ -23,7 +23,7 @@ export default function FamilyCheck() {
   return (
     <Screen
       title={total === 0 ? "Nothing in your family’s records needs a look" : total === 1 ? "One thing in your family needs a look" : `${total} things in your family need a look`}
-      lead={`${roughRupees(view.linkedTotal)} is linked so far. Records that don’t agree may mean the real total is different.`}
+      lead={`${roughRupees(view.linkedTotal)} is linked so far. ${view.countedOnce ? `A joint account worth ${roughRupees(view.countedOnce)} was added twice, so we counted it once.` : "Records that don’t agree may mean the real total is different."}`}
     >
       <ul className="divide-y overflow-hidden rounded-xl border bg-card">
         {view.people.map((p) => {

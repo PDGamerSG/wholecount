@@ -32,7 +32,7 @@ function merge(a: LinkedAccount, b: LinkedAccount): LinkedAccount {
   const [newer, older] = [a, b].sort(newerFirst);
   return {
     ...older, ...Object.fromEntries(Object.entries(newer).filter(([, v]) => v !== undefined)),
-    id: a.id,
+    id: [a.id, b.id].sort()[0],
     holderIds: [...new Set([...a.holderIds, ...b.holderIds])],
     ...(newer.coverage || older.coverage ? { coverage: joinCoverage(newer, older) } : {}),
     ...(newer.txns || older.txns ? { txns: mergeTxns(older.txns ?? [], newer.txns ?? []) } : {}),
@@ -56,28 +56,41 @@ export function countOnce(family: Family, answers: Answers = {}): Counted {
     return said.size === 0 ? natural : said.size > 1 ? "unknown" : said.has("same") ? "yes" : "no";
   };
 
-  const groups: { merged: LinkedAccount; copies: LinkedAccount[] }[] = [];
+  const accounts = [...family.accounts].sort((a, b) => newerFirst(a, b) || a.id.localeCompare(b.id));
+  const pairs = accounts.flatMap((x, i) => accounts.slice(i + 1).map((y) => ({ x, y, natural: sameAccount(x, y) }))).filter((p) => p.natural !== "no");
+
   const findings = new Map<string, Finding>();
-  let countedOnce = 0;
-  let maybeTwice = 0;
+  for (const { x, y, natural } of pairs)
+    for (const q of askedOf(x, y)) if (natural === "yes" || !findings.has(q.id)) findings.set(q.id, describe(q.id, q.personId, q.own, natural));
 
-  for (const account of family.accounts) {
-    const pairs = groups.flatMap((g) => g.copies.map((copy) => ({ g, copy, natural: sameAccount(copy, account) }))).filter((p) => p.natural !== "no").map((p) => ({ ...p, now: decide(p.copy, account, p.natural) }));
-    const best = pairs.find((p) => p.now === "yes") ?? pairs.find((p) => p.now === "unknown") ?? pairs[0];
+  const now = pairs.map((p) => ({ ...p, now: decide(p.x, p.y, p.natural) }));
+  const answerFor = (x: LinkedAccount, y: LinkedAccount) => now.find((p) => (p.x === x && p.y === y) || (p.x === y && p.y === x))?.now ?? "no";
+  // One record can match two that certainly differ. Then it is not clear whose copy it is, so nothing is joined.
+  const groups = connected(accounts, now.filter((p) => p.now === "yes")).flatMap((g) => (g.some((x, i) => g.slice(i + 1).some((y) => answerFor(x, y) === "no")) ? g.map((x) => [x]) : [g]));
+  const merged = groups.map((g) => g.reduce(merge));
+  const place = new Map(groups.flatMap((g, i) => g.map((x) => [x, merged[i]] as const)));
 
-    if (best) for (const q of askedOf(best.copy, account)) findings.set(q.id, describe(q.id, q.personId, q.own, best.natural));
+  const inDoubt = connected(merged, now.filter((p) => p.now !== "no").map((p) => ({ x: place.get(p.x)!, y: place.get(p.y)! })));
+  const sum = (as: LinkedAccount[]) => as.reduce((s, a) => s + a.balance, 0);
+  const order = new Map(family.accounts.map((a, i) => [a.id, i]));
+  return {
+    family: { ...family, accounts: merged.sort((a, b) => order.get(a.id)! - order.get(b.id)!) },
+    findings: [...findings.values()],
+    countedOnce: sum(accounts) - sum(merged),
+    maybeTwice: inDoubt.reduce((s, g) => s + sum(g) - Math.max(...g.map((a) => a.balance)), 0),
+  };
+}
 
-    if (best?.now === "yes") {
-      const before = best.g.merged.balance + account.balance;
-      best.g.merged = merge(best.g.merged, account);
-      best.g.copies.push(account);
-      countedOnce += before - best.g.merged.balance;
-      continue;
-    }
-    if (best?.now === "unknown") maybeTwice += [best.copy, account].sort(newerFirst)[1].balance;
-    groups.push({ merged: account, copies: [account] });
+/** Groups items that are joined directly or through others. */
+function connected<T>(items: T[], links: { x: T; y: T }[]): T[][] {
+  const group = new Map(items.map((i) => [i, [i]]));
+  for (const { x, y } of links) {
+    const [a, b] = [group.get(x)!, group.get(y)!];
+    if (a === b) continue;
+    a.push(...b);
+    for (const i of b) group.set(i, a);
   }
-  return { family: { ...family, accounts: groups.map((g) => g.merged) }, findings: [...findings.values()], countedOnce, maybeTwice };
+  return [...new Set(group.values())].map((g) => items.filter((i) => g.includes(i)));
 }
 
 function describe(id: string, personId: string, own: LinkedAccount, natural: Same): Finding {

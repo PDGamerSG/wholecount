@@ -113,3 +113,29 @@ test("a shared finding about a joint account stays private to its holders", () =
   const f = family([deposit({ id: "a" }), deposit({ id: "b", holderIds: ["mum"] })]);
   expect(viewFor("me", checkFamily(f), []).people.flatMap((p) => p.findings)).toEqual([]);
 });
+
+describe("the order records arrive in never matters", () => {
+  const orders = <T,>(xs: T[]): T[][] => (xs.length < 2 ? [xs] : xs.flatMap((x, i) => orders([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [x, ...r])));
+  const results = (records: ReturnType<typeof deposit>[]) =>
+    new Set(orders(records).map((o) => { const r = checkFamily(family(o)); return JSON.stringify([r.linkedTotal, r.countedOnce, r.maybeTwice, r.people.map((p) => p.findings.map((f) => [f.id, f.verdict]).sort())]); }));
+
+  test("one record connects two that could not be matched to each other", () => {
+    const at = (from: string, to: string, first: number, last: number) => ({ coverage: { from, to }, txns: history.slice(first, last) });
+    const early = savings({ id: "a", ...at("2026-01-01", "2026-03-31", 0, 3) });
+    const late = savings({ id: "b", holderIds: ["mum"], ...at("2026-05-01", "2026-08-31", 4, 8) });
+    const whole = savings({ id: "c", ...at("2026-01-01", "2026-08-31", 0, 8) });
+    expect(results([early, late, whole]).size).toBe(1);
+    expect(checkFamily(family([early, late, whole])).linkedTotal).toBe(LAKH);
+  });
+  test("one record fits two that are certainly different: nothing is joined, and it asks", () => {
+    const a = savings({ id: "a", number: "11114821", coverage: undefined, txns: undefined });
+    const b = savings({ id: "b", number: "22224821", coverage: undefined, txns: undefined });
+    const c = savings({ id: "c", number: "XXXX4821", coverage: undefined, txns: undefined });
+    expect(results([a, b, c]).size).toBe(1);
+    expect(checkFamily(family([a, b, c]))).toMatchObject({ linkedTotal: 3 * LAKH, countedOnce: 0 });
+  });
+  test("copies with different missing details", () => {
+    const records = [deposit({ id: "a", balance: 5 * LAKH }), deposit({ id: "b", openedOn: undefined, balance: 5 * LAKH, holderIds: ["mum"] }), deposit({ id: "c", balance: 5 * LAKH, holderIds: ["mum"] }), deposit({ id: "d", number: undefined, balance: 5 * LAKH })];
+    expect(results(records).size).toBe(1);
+  });
+});
