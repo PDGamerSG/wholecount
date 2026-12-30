@@ -1,9 +1,9 @@
 "use client";
 
 import { FileText, Landmark, PiggyBank, TrendingUp } from "lucide-react";
-import Link from "next/link";
 import { useRef, useState } from "react";
 import { Screen } from "@/components/screen";
+import { ButtonLink } from "@/components/button-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -68,9 +68,9 @@ export default function AddStatement() {
           })}
         </ul>
         {read.notRead.length > 0 && <p className="text-muted-foreground">We did not read these sections: {read.notRead.join(", ")}.</p>}
-        <Button nativeButton={false} render={<Link href={`/demo/person/${viewerId}`} />} className="h-12 w-full text-base">
+        <ButtonLink href={`/demo/person/${viewerId}`} className="h-12 w-full text-base">
           Compare with my linked accounts
-        </Button>
+        </ButtonLink>
       </Screen>
     );
   }

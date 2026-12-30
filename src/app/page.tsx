@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FamilyStick, type StickPerson } from "@/components/home/family-stick";
 import { site } from "@/components/home/site";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/button-link";
 import { isOpen, slips, testedLabel } from "@/components/words";
 import { mehtaFamily } from "@/data/mehta-family";
 import { checkFamily } from "@/engine/check";
@@ -71,9 +71,9 @@ export default function Home() {
           <a href={site.code} className="rounded-lg px-3 py-2.5 font-medium hover:bg-secondary">
             Code
           </a>
-          <Button nativeButton={false} render={<Link href="/demo" />} className="h-11 px-4 text-base">
+          <ButtonLink href="/demo" className="h-11 px-4 text-base">
             Open the demo
-          </Button>
+          </ButtonLink>
         </nav>
       </header>
 
@@ -230,9 +230,9 @@ export default function Home() {
         <section className="wrap pt-24 pb-24 lg:pt-32 lg:pb-32">
           <h2 className="heading max-w-[18ch]">Pick up any phone in the Mehta family</h2>
           <p className="mt-5 max-w-[52ch] text-lg text-muted-foreground">Switch between four people, answer a finding, share it, or add a made-up tax statement. There is nothing to sign up for.</p>
-          <Button nativeButton={false} render={<Link href="/demo" />} className="mt-7 h-13 px-6 text-lg">
+          <ButtonLink href="/demo" className="mt-7 h-13 px-6 text-lg">
             Open the demo
-          </Button>
+          </ButtonLink>
         </section>
       </main>
 

@@ -6,7 +6,7 @@ import { FindingList } from "@/components/finding-list";
 import { BlindSpots, Screen } from "@/components/screen";
 import { Tally } from "@/components/tally";
 import { isOpen, statusLine } from "@/components/words";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/button-link";
 import { useFamilyCheck } from "@/data/store";
 import { checkFamily } from "@/engine/check";
 import { roughRupees } from "@/engine/money";
@@ -54,9 +54,9 @@ export default function FamilyCheck() {
         <section className="rounded-xl bg-primary p-5 text-primary-foreground">
           <h2 className="text-xl">Your check is not complete</h2>
           <p className="mt-1.5 text-primary-foreground/80">Add your tax statement to see which of your accounts nobody has linked yet.</p>
-          <Button nativeButton={false} render={<Link href="/demo/add" />} variant="secondary" className="mt-4 h-11 px-4 text-base">
+          <ButtonLink href="/demo/add" variant="secondary" className="mt-4 h-11 px-4 text-base">
             <Plus aria-hidden /> Add tax statement
-          </Button>
+          </ButtonLink>
         </section>
       )}
 

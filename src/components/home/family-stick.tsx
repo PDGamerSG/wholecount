@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { Compare, type Slip } from "@/components/tally";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/button-link";
 import { useDemo } from "@/data/store";
 import { cn } from "@/lib/utils";
 
@@ -92,9 +91,9 @@ export function FamilyStick({ people, first }: { people: StickPerson[]; first: s
           <div>
             <h2 className="text-[1.65rem] lg:text-[2rem]">{gap.title}</h2>
             <p className="mt-3 max-w-[46ch] text-lg text-muted-foreground">{gap.why}</p>
-            <Button nativeButton={false} variant="outline" render={<Link href={`/demo/look/${encodeURIComponent(gap.id)}`} onClick={switchDemo} />} className="mt-5 h-12 bg-card px-5 text-base">
+            <ButtonLink href={`/demo/look/${encodeURIComponent(gap.id)}`} onClick={switchDemo} variant="outline" className="mt-5 h-12 bg-card px-5 text-base">
               See it on {owner.name}’s phone
-            </Button>
+            </ButtonLink>
           </div>
           <div key={gap.id} className="self-start rounded-xl border bg-card p-5 sm:p-6">
             <Compare slips={gap.slips} />
