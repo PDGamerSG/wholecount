@@ -6,7 +6,7 @@ import type { Expected, OutsideCase } from "@/outside/families";
 import { simpleRules } from "./simple-rules";
 
 /**
- * Scores the families another author wrote. Stricter than score.ts: one finding answers one planted problem,
+ * Scores the families in src/outside, which were written without sight of the engine. Stricter than score.ts: one finding answers one planted problem,
  * it must name the right person, kind and institution, and alerts are counted apart from questions.
  */
 export interface OutsideScore {

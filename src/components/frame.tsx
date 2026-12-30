@@ -19,7 +19,6 @@ export function Frame({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const phone = useRef<HTMLElement>(null);
   return (
     <div className="mx-auto grid min-h-dvh max-w-6xl content-start lg:content-stretch lg:grid-cols-[minmax(0,1fr)_26.5rem] lg:gap-16 lg:px-10">
       <aside className="border-b bg-secondary px-5 py-3 lg:flex lg:flex-col lg:border-0 lg:bg-transparent lg:px-0 lg:py-10">
@@ -29,10 +28,10 @@ export function Frame({ children }: { children: React.ReactNode }) {
         <h2 className="mt-16 hidden max-w-[14ch] text-6xl leading-none [font-stretch:80%] lg:block">Whose phone are you holding?</h2>
         <ViewAs />
       </aside>
-      <main ref={phone} className="pb-safe lg:my-8 lg:h-[calc(100dvh-4rem)] lg:max-h-[54rem] lg:self-center lg:overflow-y-auto lg:rounded-[2rem] lg:border lg:bg-background lg:shadow-[0_1px_0_#fff_inset,0_30px_60px_-30px_rgb(23_38_77/0.35)]">
+      <main id="phone" className="pb-safe lg:my-8 lg:h-[calc(100dvh-4rem)] lg:max-h-[54rem] lg:self-center lg:overflow-y-auto lg:rounded-[2rem] lg:border lg:bg-background lg:shadow-[0_1px_0_#fff_inset,0_30px_60px_-30px_rgb(23_38_77/0.35)]">
         <div className={cn(!ready && "invisible")}>
           <Suspense>
-            <KeepPlace phone={phone} />
+            <KeepPlace />
             {children}
           </Suspense>
         </div>
@@ -42,7 +41,7 @@ export function Frame({ children }: { children: React.ReactNode }) {
 }
 
 /** On wide screens the phone scrolls inside the page, so the browser does not remember its position. */
-function KeepPlace({ phone }: { phone: React.RefObject<HTMLElement | null> }) {
+function KeepPlace() {
   const path = usePathname();
   const places = useRef(new Map<string, number>());
   const wentBack = useRef(false);
@@ -52,14 +51,14 @@ function KeepPlace({ phone }: { phone: React.RefObject<HTMLElement | null> }) {
     return () => window.removeEventListener("popstate", onBack);
   }, []);
   useLayoutEffect(() => {
-    const el = phone.current;
+    const el = document.getElementById("phone");
     if (!el) return;
     el.scrollTop = wentBack.current ? (places.current.get(path) ?? 0) : 0;
     wentBack.current = false;
     const remember = () => void places.current.set(path, el.scrollTop);
     el.addEventListener("scroll", remember, { passive: true });
     return () => el.removeEventListener("scroll", remember);
-  }, [path, phone]);
+  }, [path]);
   return null;
 }
 

@@ -1,5 +1,5 @@
 import { accountsOf } from "../family";
-import { displayName, institutionKey, lastFour, mergedInto, sameAccountNumber, sameInstitution } from "../institutions";
+import { displayName, institutionKey, lastFour, sameAccountNumber, sameAfterMerger, sameInstitution } from "../institutions";
 import { interestInYear, interestSinceOpening } from "../interest";
 import { roughRupees, rupees } from "../money";
 import { byAccount, reportedOnce, withoutCopies } from "../rows";
@@ -30,7 +30,7 @@ function deposits(rows: TaxRow[], mine: LinkedAccount[], personId: string, start
   return [...groupBy(rows, (r) => institutionKey(r.reporter))].map(([key, group]) => {
     const name = displayName(group[0].reporter);
     const reported = reportedOnce(group);
-    const linked = mine.filter((a) => a.kind === "deposit" && sameInstitution(a.institution, group[0].reporter));
+    const linked = mine.filter((a) => a.kind === "deposit" && (sameInstitution(a.institution, group[0].reporter) || sameAfterMerger(a.institution, group[0].reporter)));
     const expected = linked.reduce((s, a) => s + interestInYear(a, startYear), 0);
     const gap = reported - expected;
     const unknownTerms = linked.some((a) => !a.principal || !a.ratePct || !a.openedOn);
@@ -88,9 +88,10 @@ function savings(rows: TaxRow[], mine: LinkedAccount[]): Draft[] {
     const reported = reportedOnce(group);
     const atBank = mine.filter((a) => a.kind === "savings" && sameInstitution(a.institution, reporter));
     const answers = atBank.map((a) => sameAccountNumber(a.number, accountNumber));
-    const successor = mergedInto(reporter);
-    const moved = !!successor && mine.some((a) => a.kind === "savings" && institutionKey(a.institution) === successor);
-    const verdict: Verdict = answers.includes("yes") ? "explained" : answers.includes("unknown") || moved ? "cannot_tell" : "look";
+    const merged = mine.filter((a) => a.kind === "savings" && sameAfterMerger(a.institution, reporter));
+    const moved = merged.length > 0;
+    const sameNumber = merged.some((a) => sameAccountNumber(a.number, accountNumber) === "yes");
+    const verdict: Verdict = answers.includes("yes") || sameNumber ? "explained" : answers.includes("unknown") || moved ? "cannot_tell" : "look";
     const ends = lastFour(accountNumber);
     const which = ends ? `account ending ${ends}` : "account";
     return {
@@ -101,7 +102,7 @@ function savings(rows: TaxRow[], mine: LinkedAccount[]): Draft[] {
       title: verdict === "explained" ? `${name} ${which} matches` : `${name} ${which} is not linked`,
       why:
         verdict === "explained" ? "The account in the tax statement is one you linked."
-        : moved ? `${name} merged into ${displayName(successor!)}, where you have a linked account. This may be the same one under its old number.`
+        : moved ? `${name} and ${displayName(merged[0].institution)} merged, and you have a linked account there. This may be the same one under another number.`
         : verdict === "cannot_tell" ? "The statement gives no usable account number, so it may be the one you already linked."
         : atBank.length ? "You linked a different account at this bank."
         : "No account at this bank is linked.",
@@ -111,7 +112,7 @@ function savings(rows: TaxRow[], mine: LinkedAccount[]): Draft[] {
       ],
       tested: [
         { reason: "The same account under a masked number", fits: answers.includes("yes") ? true : answers.includes("unknown") ? "unknown" : false },
-        { reason: "A bank that merged into one you linked", fits: moved ? "unknown" : false },
+        { reason: "A bank that merged into one you linked", fits: sameNumber ? true : moved ? "unknown" : false },
       ],
       estimate: verdict === "look"
         ? { ...sizeFrom(reported, SAVINGS_RATES), assumes: `average balance at ${SAVINGS_RATES.low}% to ${SAVINGS_RATES.high}%` }

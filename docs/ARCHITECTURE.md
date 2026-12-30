@@ -91,7 +91,7 @@ It holds no amounts and no account numbers. It is optional: the app and the chec
 
 ## Limits
 
-- Every number here comes from made-up families, written by the same person as the engine.
+- Every number here comes from made-up families, from two sets. One was written with the engine, the other separately and without sight of its code.
 - No real tax statement has been read. The layout comes from public notes, and the deposit-interest rows are assumed to match the savings rows.
 - The Account Aggregator reader is written from ReBIT's public schema. It has not read a real record. Joint accounts were not yet part of the framework in December 2026.
 - When a bank gives an account a new number, both numbers look like separate accounts.

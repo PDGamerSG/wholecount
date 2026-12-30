@@ -1,7 +1,7 @@
 import { makeOutsideFamily } from "../src/outside/families";
 import { scoreOutside, type OutsideScore } from "../src/sim/outside-score";
 
-/** Scores the families another author wrote. Add --why to list what went wrong. */
+/** Scores the families written without sight of the engine. Add --why to list what went wrong. */
 const cases = Array.from({ length: 100 }, (_, i) => makeOutsideFamily(i + 1));
 for (const method of ["simple rules", "wholecount"] as const) {
   const { missedList, falseList, byProblem, ...s }: OutsideScore = scoreOutside(cases, method);

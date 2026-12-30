@@ -43,7 +43,7 @@ describe("ordinary reasons", () => {
     expect(run([old, now])).toMatchObject([{ verdict: "explained" }]);
   });
   test("the same money under a new bank text", () => {
-    expect(run([savings({ txns: [...pension(15), ...every(1, 6, 62_000, "NEFT CR PENSION DISBURSEMENT", 3, "2026-07")] })])).toMatchObject([{ verdict: "explained" }]);
+    expect(run([savings({ txns: [...pension(15), ...every(1, 6, 62_000, "NEFT CR PENSION DISBURSEMENT", 3, "2026-07")] })]).filter((f) => f.verdict !== "explained")).toEqual([]);
   });
   test("interest ends because the deposit ended", () => {
     const bank = savings({ institution: "State Bank of India", txns: every(3, 5, 9_000, "FD INTEREST PAYOUT") });

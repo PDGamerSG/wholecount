@@ -19,20 +19,28 @@ const records = [
 
 const results = [
   {
-    name: "Problems found, out of 414",
+    name: "Hidden accounts found, out of 203",
     bars: [
-      ["Simple rules", 296, "296"],
-      ["Wholecount", 355, "355"],
+      ["Simple rules", 106, "106"],
+      ["Wholecount", 203, "203"],
     ],
-    full: 414,
+    full: 203,
+  },
+  {
+    name: "Family totals that were right, out of 100",
+    bars: [
+      ["Adding up every record", 0, "0"],
+      ["Wholecount", 100, "100"],
+    ],
+    full: 100,
   },
   {
     name: "False alarms per family",
     bars: [
-      ["Simple rules", 1.64, "1.64"],
-      ["Wholecount", 0.9, "0.90"],
+      ["Simple rules", 2.6, "2.60"],
+      ["Wholecount", 0.91, "0.91"],
     ],
-    full: 1.64,
+    full: 2.6,
   },
 ] as const;
 
@@ -198,12 +206,12 @@ export default function Home() {
         </section>
 
         <section id="results" className="wrap scroll-mt-6 pt-24 lg:pt-32">
-          <h2 className="heading max-w-[22ch]">Tested on 100 families it had never seen</h2>
+          <h2 className="heading max-w-[22ch]">Tested on 100 families written without seeing its code</h2>
           <p className="mt-5 max-w-[62ch] text-lg text-muted-foreground">
-            We wrote 100 made-up families after the engine was finished, hid 414 problems in them and ran it once. “Simple rules” is the quick version: one rule for each kind of problem, matching
-            names only.
+            The families are made up. They were written from the data format alone, after the engine was finished, and it ran on them once. “Simple rules” is the quick version: one rule for each kind
+            of problem, matching names only.
           </p>
-          <div className="mt-10 grid gap-12 lg:grid-cols-2 lg:gap-16">
+          <div className="mt-10 grid gap-12 lg:grid-cols-3 lg:gap-12">
             {results.map((r) => (
               <div key={r.name}>
                 <h3 className="text-lg font-semibold">{r.name}</h3>
@@ -224,8 +232,8 @@ export default function Home() {
             ))}
           </div>
           <p className="mt-8 max-w-[62ch] text-muted-foreground">
-            These are made-up families, so this is not real-world accuracy.{" "}
-            <a href={`${site.code}/blob/main/results/unseen-first-run.md`} className="font-medium text-foreground underline underline-offset-4">
+            This is not real-world accuracy. It also missed 45 of 46 stopped pensions and rents on that run, which we then fixed.{" "}
+            <a href={`${site.code}/blob/main/results/outside-first-run.md`} className="font-medium text-foreground underline underline-offset-4">
               Read what it got wrong
             </a>
             .

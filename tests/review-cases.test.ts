@@ -192,3 +192,32 @@ describe("reasons shown to the owner", () => {
     expect(f.evidence[0].amount).toBe(214_000 * RUPEE);
   });
 });
+
+/** Found by the families in src/outside, written without sight of the engine. */
+describe("cases from the outside families", () => {
+  const canara = (number: string, linked: Partial<LinkedAccount>) =>
+    findForgottenAccounts(family([savings({ institution: "Syndicate Bank", ...linked })], { dad: tax(row({ category: "savings_interest", reporter: "CANARA BANK", accountNumber: number, amount: 5_000 * RUPEE })) }), "dad")[0].verdict;
+  test("a merger is known in both directions", () => {
+    expect(canara("77001234 1389", { number: "XXXX1389" })).toBe("explained");
+    expect(canara("77001234 1389", { number: "XXXX9999" })).toBe("cannot_tell");
+  });
+  test("deposits linked under the old bank name explain the new name's interest", () => {
+    const d = deposit({ institution: "Syndicate Bank" });
+    expect(findForgottenAccounts(family([d], { dad: tax(row({ reporter: "CANARA BANK", amount: interestInYear(d, 2025) })) }), "dad")[0].verdict).toBe("explained");
+  });
+  test("a bank's tax office is the bank", () => {
+    expect(sameInstitution("UNION BANK OF INDIA - TDS CELL (MUMU01234A)", "Union Bank of India")).toBe(true);
+  });
+  const months = (texts: string[], amount: number, count = 14) => Array.from({ length: count }, (_, i) => txn(new Date(Date.UTC(2025, 3 + i, 5)).toISOString().slice(0, 10), amount * RUPEE, texts[i % texts.length]));
+  const stopped = (txns: Txn[]) => findStoppedIncome(family([savings({ txns })]), "dad");
+  test("a pension in the bank's own shorthand", () => {
+    expect(stopped(months(["BY PEN CR/CPPC/PPO-7554/2025-04"], 22_500))).toMatchObject([{ verdict: "look", amount: 22_500 * RUPEE }]);
+  });
+  test("one tenant paying under two texts is one income", () => {
+    expect(stopped(months(["IMPS/P2A/K NAIR/HOUSE RENT B12", "UPI/K NAIR/FLAT B12 RENT"], 25_000))).toMatchObject([{ verdict: "look" }]);
+  });
+  test("two tenants paying the same rent are two incomes", () => {
+    const [a, b] = [months(["UPI/K NAIR/RENT"], 25_000), months(["UPI/M SHAH/RENT"], 25_000, 21)];
+    expect(stopped([...a, ...b])).toHaveLength(1);
+  });
+});

@@ -13,7 +13,7 @@ const KNOWN: [RegExp, string][] = [
   [/\bdepartment of posts?\b|\bindia posts?\b|\bpost office\b|\bpost ?master\b/, "india post"],
 ];
 
-const NOISE = /\b(the|ltd|limited|pvt|private|co|company|corporation|corp|cppc|branch|head office|india pvt)\b/g;
+const NOISE = /\b(the|ltd|limited|pvt|private|co|company|corporation|corp|cppc|branch|head office|tds cell|tds|india pvt)\b/g;
 
 /** One key per institution, or "" when there is no usable name. */
 export function institutionKey(name: string): string {
@@ -85,3 +85,9 @@ const MERGED: Record<string, string> = {
 
 /** The bank an old name now belongs to, if it merged. */
 export const mergedInto = (name: string): string | undefined => MERGED[institutionKey(name)];
+
+/** One is the other's name from before a merger. Records on either side can still use the old name. */
+export const sameAfterMerger = (a: string, b: string): boolean => {
+  const [x, y] = [institutionKey(a), institutionKey(b)];
+  return x !== y && (MERGED[x] ?? x) === (MERGED[y] ?? y);
+};

@@ -1,8 +1,8 @@
-# First run on families written by someone else
+# First run on families written separately from the engine
 
 This file is a record and is not regenerated. **This is the result to quote.**
 
-An independent author wrote 100 made-up families from the data types alone, without reading the engine, its tests or the earlier families (`src/outside`). The engine was finished before it saw them and was run on them unchanged.
+100 made-up families, written from the data types alone, without sight of the engine's code, its tests or the earlier families (`src/outside`). The engine was finished first and was run on them unchanged.
 
 | Method | Problems raised | As an alert | As a question | False alarms per family | Extra questions per family | Family total right |
 |---|---|---|---|---|---|---|
