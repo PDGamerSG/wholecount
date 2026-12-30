@@ -61,7 +61,10 @@ export function countOnce(family: Family, answers: Answers = {}): Counted {
     return said.size === 0 ? natural : said.size > 1 ? "unknown" : said.has("same") ? "yes" : "no";
   };
 
-  const accounts = [...family.accounts].sort((a, b) => newerFirst(a, b) || a.id.localeCompare(b.id));
+  // The same delivery received again is one record, before anything is counted.
+  const received = new Map<string, LinkedAccount>();
+  for (const a of [...family.accounts].sort(newerFirst)) received.set(a.id, received.has(a.id) ? merge(received.get(a.id)!, a) : a);
+  const accounts = [...received.values()].sort((a, b) => newerFirst(a, b) || a.id.localeCompare(b.id));
   const pairs = accounts.flatMap((x, i) => accounts.slice(i + 1).map((y) => ({ x, y, natural: sameAccount(x, y) }))).filter((p) => p.natural !== "no");
 
   const now = pairs.map((p) => ({ ...p, now: decide(p.x, p.y, p.natural) }));
@@ -72,8 +75,7 @@ export function countOnce(family: Family, answers: Answers = {}): Counted {
   const place = new Map(groups.flatMap((g, i) => g.map((x) => [x, merged[i]] as const)));
 
   const findings = new Map<string, Finding>();
-  // The same delivery received twice needs no words.
-  for (const { x, y, natural } of pairs.filter((p) => p.x.id !== p.y.id)) {
+  for (const { x, y, natural } of pairs) {
     const joined = place.get(x) === place.get(y);
     for (const q of askedOf(x, y)) if (joined || !findings.has(q.id)) findings.set(q.id, describe(q.id, q.personId, q.own, joined, natural === "yes"));
   }

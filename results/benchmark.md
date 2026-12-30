@@ -4,7 +4,7 @@ Made-up families with known, planted problems. Run it with `pnpm benchmark`.
 
 ## Everyday families
 
-200 families, 800 adults, 504 planted problems. 12.9 ms per family.
+200 families, 800 adults, 504 planted problems. 5.4 ms per family.
 
 | Method | Problems found | False alarms | Extra questions |
 |---|---|---|---|
@@ -25,7 +25,7 @@ Made-up families with known, planted problems. Run it with `pnpm benchmark`.
 
 ## Hard families
 
-100 families, 400 adults, 256 planted problems. 18.7 ms per family.
+100 families, 400 adults, 256 planted problems. 12.4 ms per family.
 
 | Method | Problems found | False alarms | Extra questions |
 |---|---|---|---|
@@ -46,7 +46,7 @@ Made-up families with known, planted problems. Run it with `pnpm benchmark`.
 
 ## Unseen families
 
-100 families, 400 adults, 414 planted problems. 15.7 ms per family.
+100 families, 400 adults, 414 planted problems. 11.5 ms per family.
 
 | Method | Problems found | False alarms | Extra questions |
 |---|---|---|---|

@@ -74,9 +74,10 @@ const CATEGORIES: [RegExp, TaxCategory][] = [
 /** Real sections that say nothing about where a family's accounts are. */
 const NOT_ABOUT_ACCOUNTS = /salary|refund|payment of taxes|demand|foreign remittance|miscellaneous|rent|gst|business/i;
 
-const paise = (v: unknown): Paise => {
+/** Undefined when the text is not a number. An empty cell is zero. */
+const paise = (v: unknown): Paise | undefined => {
   const n = typeof v === "number" ? v : Number(String(v ?? "").replace(/[₹,\s]/g, ""));
-  return Number.isFinite(n) ? Math.round(n * 100) : 0;
+  return Number.isFinite(n) ? Math.round(n * 100) : undefined;
 };
 
 /** Turns one table into plain objects keyed by column name. */
@@ -93,7 +94,9 @@ const cleanName = (v: unknown) => String(v ?? "").replace(/\s*\([^)]*\)\s*$/, ""
 function amountOf(row: Json, category: TaxCategory): Paise | undefined {
   if (category === "securities_trade") {
     if ([/market purchase/i, /market sales/i, /sales consideration/i].every((c) => pick(row, c) === undefined)) return undefined;
-    const traded = paise(pick(row, /market purchase/i)) + paise(pick(row, /market sales/i));
+    const [bought, sold] = [paise(pick(row, /market purchase/i)), paise(pick(row, /market sales/i))];
+    if (bought === undefined || sold === undefined) return undefined;
+    const traded = bought + sold;
     return traded || paise(pick(row, /sales consideration/i));
   }
   const amount = pick(row, /(interest|dividend) amount|amount paid/i) ?? pick(row, /^amount/i);

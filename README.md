@@ -32,6 +32,8 @@ Each result is *explained*, *needs a look* or *cannot tell*. A finding goes to i
 | Simple rules | 106/203 | 256/399 | 2.60 | 0/100 |
 | **Wholecount** | **203/203** | **354/399** | **0.91** | **100/100** |
 
+**Does a copied deposit really hide a missing one?** In 40 cases from the same families, copying one linked deposit hid 16 of the 40 missing ones. Counting it once brought all 40 back. See [the test](results/copied-deposit.md).
+
 It got some things wrong: it missed 45 of 46 stopped pensions and rents, and one merged bank caused 73 false alarms. Both were then fixed. See [the first run](results/outside-first-run.md) and [the earlier results](results/benchmark.md). These are made-up families, not real-world accuracy.
 
 ## Run it

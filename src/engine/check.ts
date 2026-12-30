@@ -38,11 +38,14 @@ const URGENCY: Record<FindingKind, number> = { loan: 0, money_move: 1, income: 2
 const OPEN = { look: 0, cannot_tell: 1, explained: 2 };
 export const isOpen = (f: CheckedFinding) => !!f.disputed || (f.verdict !== "explained" && !(f.answer && SETTLES.has(f.answer)));
 
-/** An answer or a share was given for one amount. It does not cover a clearly different one. */
+/**
+ * An answer or a share was given for one amount. It does not cover a clearly different one.
+ * Which account it is does not depend on the balance, so those answers stay.
+ */
 const stillFits = (then: Paise | undefined, now: Paise) => then === undefined || Math.abs(now - then) <= Math.abs(then) * 0.1;
 const answerTo = (f: Finding, answers: Answers): Answer | undefined => {
   const a = answers[f.id];
-  return typeof a === "object" ? (stillFits(a.amount, f.amount) ? a.answer : undefined) : a;
+  return typeof a === "object" ? (f.kind === "double" || stillFits(a.amount, f.amount) ? a.answer : undefined) : a;
 };
 
 function rank(f: CheckedFinding): number {
