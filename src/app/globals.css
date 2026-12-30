@@ -100,6 +100,45 @@
   }
 }
 
+::selection {
+  background: var(--gap-soft);
+  color: var(--ink);
+}
+
+/* Home page: one column width and one section heading size. */
+@utility wrap {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 76rem;
+  padding-inline: 1.25rem;
+  @variant lg {
+    padding-inline: 2.5rem;
+  }
+}
+@utility heading {
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  line-height: 1.04;
+  font-stretch: 82%;
+}
+
+/* A cut in the split tally stick. The upper and lower cuts meet at the seam. */
+@utility notch {
+  position: absolute;
+  left: 50%;
+  width: clamp(0.9rem, 2.6vw, 2.1rem);
+  aspect-ratio: 1.25;
+  margin-left: calc(clamp(0.9rem, 2.6vw, 2.1rem) / -2);
+}
+@utility notch-up {
+  bottom: calc(50% - 0.5px);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  transform-origin: 50% 100%;
+}
+@utility notch-down {
+  top: calc(50% - 0.5px);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
 @utility figures {
   font-variant-numeric: tabular-nums lining-nums;
 }
@@ -113,7 +152,27 @@
 .gap-opens {
   animation: open-gap 520ms cubic-bezier(0.23, 1, 0.32, 1) 160ms backwards;
 }
+
+/* The two halves of the stick are laid together once, when the page opens. */
+@keyframes lay-top {
+  from {
+    translate: -14% 0;
+  }
+}
+@keyframes lay-bottom {
+  from {
+    translate: 14% 0;
+  }
+}
+.stick-top {
+  animation: lay-top 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.stick-bottom {
+  animation: lay-bottom 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
 @media (prefers-reduced-motion: reduce) {
+  .stick-top,
+  .stick-bottom,
   .gap-opens {
     animation: none;
   }

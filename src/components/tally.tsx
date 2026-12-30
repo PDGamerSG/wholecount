@@ -8,9 +8,9 @@ export function Tally({ findings, open, className }: { findings: Pick<CheckedFin
   const shown = findings.slice(0, 9);
   const width = 96;
   const step = width / (shown.length + 1);
-  const cut = (y: number, dir: 1 | -1) => (x: number) => `${x - 5},${y} ${x},${y + dir * 8} ${x + 5},${y}`;
-  const above = cut(17, -1);
-  const below = cut(19, 1);
+  const above = (x: number) => `${x - 5},17 ${x},9 ${x + 5},17`;
+  // Both halves cut: one diamond across the seam, so no line shows through it.
+  const both = (x: number) => `${x - 5},17 ${x},9 ${x + 5},17 ${x + 5},19 ${x},27 ${x - 5},19`;
   return (
     <svg viewBox={`0 0 ${width} 36`} className={className} aria-hidden="true">
       <rect x="0" y="3" width={width} height="14" rx="2" className={shown.length ? "fill-primary" : "fill-input"} />
@@ -19,10 +19,7 @@ export function Tally({ findings, open, className }: { findings: Pick<CheckedFin
         const x = step * (i + 1);
         const isOpen = open.has(f.id);
         return (
-          <g key={f.id}>
-            <polygon points={above(x)} className={isOpen ? "fill-gap" : "fill-card"} />
-            {!isOpen && <polygon points={below(x)} className="fill-card" />}
-          </g>
+          <polygon key={f.id} points={isOpen ? above(x) : both(x)} className={isOpen ? "fill-gap" : "fill-card"} />
         );
       })}
     </svg>

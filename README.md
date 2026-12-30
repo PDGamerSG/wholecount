@@ -1,5 +1,7 @@
 # Wholecount
 
+**[Open the live demo](https://wholecount.pallabdas.me)**
+
 **A money check for the whole family.** Add each person's records and Wholecount shows anything that does not add up.
 
 One rule sits behind everything: *something needs a look when two records that should agree, don't.*
@@ -35,7 +37,7 @@ It got some things wrong, and most were then fixed. See [the first run](results/
 
 ```bash
 pnpm install
-pnpm dev         # the demo, at localhost:3000
+pnpm dev         # home page at localhost:3000, demo at localhost:3000/demo
 pnpm test        # all tests
 pnpm benchmark   # the made-up families
 ```

@@ -1,9 +1,9 @@
 "use client";
 
 import { FileText, Landmark, PiggyBank, TrendingUp } from "lucide-react";
-import Link from "next/link";
 import { useRef, useState } from "react";
 import { Screen } from "@/components/screen";
+import { ButtonLink } from "@/components/button-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,7 +48,7 @@ export default function AddStatement() {
     const places = startHere(read.statement);
     return (
       <Screen
-        back={{ href: "/", label: "Family" }}
+        back={{ href: "/demo", label: "Family" }}
         title={places.length === 1 ? "We found 1 place with your money" : `We found ${places.length} places with your money`}
         lead={`From the year April ${read.statement.startYear} to March ${read.statement.startYear + 1}. Link the ones you still use.`}
       >
@@ -68,15 +68,15 @@ export default function AddStatement() {
           })}
         </ul>
         {read.notRead.length > 0 && <p className="text-muted-foreground">We did not read these sections: {read.notRead.join(", ")}.</p>}
-        <Button nativeButton={false} render={<Link href={`/person/${viewerId}`} />} className="h-12 w-full text-base">
+        <ButtonLink href={`/demo/person/${viewerId}`} className="h-12 w-full text-base">
           Compare with my linked accounts
-        </Button>
+        </ButtonLink>
       </Screen>
     );
   }
 
   return (
-    <Screen back={{ href: "/", label: "Family" }} title="Add your tax statement" lead={`${nameOf(viewerId)}, this is your Annual Information Statement (AIS). Banks and companies use it to report what they paid you.`}>
+    <Screen back={{ href: "/demo", label: "Family" }} title="Add your tax statement" lead={`${nameOf(viewerId)}, this is your Annual Information Statement (AIS). Banks and companies use it to report what they paid you.`}>
       <section className="rounded-xl border bg-card p-4">
         <h2 className="text-xl">Where to get it</h2>
         <ol className="mt-2 list-decimal space-y-1.5 pl-5 marker:text-muted-foreground">

@@ -1,73 +1,256 @@
-"use client";
-
-import { ChevronRight, Plus } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { FindingList } from "@/components/finding-list";
-import { BlindSpots, Screen } from "@/components/screen";
-import { Tally } from "@/components/tally";
-import { isOpen, statusLine } from "@/components/words";
-import { Button } from "@/components/ui/button";
-import { useFamilyCheck } from "@/data/store";
+import { FamilyStick, type StickPerson } from "@/components/home/family-stick";
+import { site } from "@/components/home/site";
+import { ButtonLink } from "@/components/button-link";
+import { isOpen, slips, testedLabel } from "@/components/words";
+import { mehtaFamily } from "@/data/mehta-family";
 import { checkFamily } from "@/engine/check";
-import { roughRupees } from "@/engine/money";
+import ownerView from "../../public/screens/ramesh-own.webp";
+import familyView from "../../public/screens/ramesh-from-asha.webp";
 
-export default function FamilyCheck() {
-  const { family, view, viewerId, nameOf } = useFamilyCheck();
-  const needsStatement = !family.outside[viewerId]?.tax;
-  const me = view.people.find((p) => p.personId === viewerId)!;
-  const mine = me.findings.filter(isOpen);
-  const total = view.people.reduce((s, p) => s + p.toLookAt, 0);
-  // Only the number of records compared is shown for others, never what they are.
-  const compared = Object.fromEntries(checkFamily(family).people.map((p) => [p.personId, p.findings.length]));
+const records = [
+  { name: "Linked accounts", from: "Banks, funds and brokers, with your consent", shows: "The balances and payments you remembered to link", misses: "Anything nobody linked" },
+  { name: "Tax statement (AIS)", from: "The same institutions, reporting to the tax department", shows: "Interest and dividends paid on your PAN", misses: "Loans, and accounts that paid nothing" },
+  { name: "Credit report", from: "Lenders", shows: "Every loan and card in your name", misses: "Deposits and savings" },
+];
+
+const results = [
+  {
+    name: "Problems found, out of 414",
+    bars: [
+      ["Simple rules", 296, "296"],
+      ["Wholecount", 355, "355"],
+    ],
+    full: 414,
+  },
+  {
+    name: "False alarms per family",
+    bars: [
+      ["Simple rules", 1.64, "1.64"],
+      ["Wholecount", 0.9, "0.90"],
+    ],
+    full: 1.64,
+  },
+] as const;
+
+const limits = [
+  ["It cannot see everything.", "PPF, gold, cash and most insurance leave no trace in these three records."],
+  ["It does not stop a scam.", "It looks at records after the money has moved, not while it is moving."],
+  ["It does not accuse anyone.", "It says two records don’t agree. You decide what that means."],
+  ["It has not read a real tax statement yet.", "The file layout comes from public open-source work. Every record here is made up."],
+];
+
+export default function Home() {
+  const checked = checkFamily(mehtaFamily).people;
+  const people: StickPerson[] = mehtaFamily.people
+    .filter((p) => !p.guardianId)
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      notches: (checked.find((c) => c.personId === p.id)?.findings ?? []).map((f) => ({
+        id: f.id,
+        gap: isOpen(f) ? { id: f.id, title: f.title, why: f.why, slips: slips(f) } : undefined,
+      })),
+    }));
+  const deposit = checked.flatMap((p) => p.findings).find((f) => f.id === "dad:account:deposit:sbi")!;
 
   return (
-    <Screen
-      title={total === 0 ? "Nothing in your family’s records needs a look" : total === 1 ? "One thing in your family needs a look" : `${total} things in your family need a look`}
-      lead={`${roughRupees(view.linkedTotal)} is linked so far. Records that don’t agree may mean the real total is different.`}
-    >
-      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
-        {view.people.map((p) => {
-          const own = p.personId === viewerId;
-          const marks = own
-            ? { list: p.findings, open: new Set(p.findings.filter(isOpen).map((f) => f.id)) }
-            : (() => {
-                const list = Array.from({ length: compared[p.personId] }, (_, i) => ({ id: `${p.personId}-${i}` }));
-                return { list, open: new Set(list.slice(0, p.toLookAt).map((f) => f.id)) };
-              })();
-          return (
-            <li key={p.personId}>
-              <Link href={`/person/${p.personId}`} className="flex min-h-20 items-center gap-4 px-4 py-3 active:bg-secondary">
-                <span className="min-w-0 flex-1">
-                  <span className="block text-lg leading-tight font-semibold">{own ? `${nameOf(p.personId)} (you)` : nameOf(p.personId)}</span>
-                  <span className={p.toLookAt ? "font-medium text-gap-ink" : "text-muted-foreground"}>{statusLine(p)}</span>
-                </span>
-                <Tally findings={marks.list} open={marks.open} className="h-9 w-24 shrink-0" />
-                <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="-mt-5 text-[0.9375rem] text-muted-foreground">Each notch is one thing we compared. Gold means the matching half is missing.</p>
+    <>
+      <header className="wrap flex h-18 items-center justify-between gap-4">
+        <Link href="/" className="text-2xl font-[650] tracking-tight [font-stretch:88%]">
+          Wholecount
+        </Link>
+        <nav className="flex items-center gap-1 sm:gap-2">
+          <a href="#how" className="hidden rounded-lg px-3 py-2.5 font-medium hover:bg-secondary md:block">
+            How it works
+          </a>
+          <a href="#results" className="hidden rounded-lg px-3 py-2.5 font-medium hover:bg-secondary md:block">
+            Test results
+          </a>
+          <a href={site.code} className="rounded-lg px-3 py-2.5 font-medium hover:bg-secondary">
+            Code
+          </a>
+          <ButtonLink href="/demo" className="h-11 px-4 text-base">
+            Open the demo
+          </ButtonLink>
+        </nav>
+      </header>
 
-      {needsStatement && (
-        <section className="rounded-xl bg-primary p-5 text-primary-foreground">
-          <h2 className="text-xl">Your check is not complete</h2>
-          <p className="mt-1.5 text-primary-foreground/80">Add your tax statement to see which of your accounts nobody has linked yet.</p>
-          <Button nativeButton={false} render={<Link href="/add" />} variant="secondary" className="mt-4 h-11 px-4 text-base">
-            <Plus aria-hidden /> Add tax statement
-          </Button>
+      <main>
+        <section className="wrap grid items-end gap-x-16 gap-y-8 pt-10 pb-8 sm:pt-14 sm:pb-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
+          <div>
+            <h1 className="max-w-[17ch] text-[clamp(2.9rem,8.2vw,5.75rem)] leading-[0.98] [font-stretch:80%]">Does your family’s money add up?</h1>
+            <p className="mt-6 max-w-[56ch] text-xl leading-snug text-muted-foreground">
+              Wholecount compares the accounts you linked with your tax statement and credit report. Where two records should agree and don’t, it tells the person they belong to.
+            </p>
+          </div>
+          <p className="max-w-[56ch] border-t border-input pt-4 text-muted-foreground lg:border-0 lg:pt-0">
+            This is the Mehta family, who are made up. Each notch is one thing we compared. White means both sides agree.{" "}
+            <span className="font-semibold text-gap-ink">Gold means one side is missing.</span> Pick one to see it.
+          </p>
         </section>
-      )}
 
-      {mine.length > 0 && (
-        <section>
-          <h2 className="mb-3 text-xl">Yours to look at</h2>
-          <FindingList findings={mine} />
+        <FamilyStick people={people} first="dad:account:deposit:sbi" />
+
+        <section id="how" className="wrap scroll-mt-6 pt-24 lg:pt-32">
+          <h2 className="heading max-w-[20ch]">Each record knows something the others don’t</h2>
+          <table className="mt-10 block w-full text-left md:table">
+            <thead className="sr-only md:not-sr-only">
+              <tr className="border-b border-input text-muted-foreground">
+                <th scope="col" className="py-3 pr-6 font-medium">
+                  Record
+                </th>
+                <th scope="col" className="py-3 pr-6 font-medium">
+                  Who writes it
+                </th>
+                <th scope="col" className="py-3 pr-6 font-medium">
+                  What it shows
+                </th>
+                <th scope="col" className="py-3 font-medium">
+                  What it misses
+                </th>
+              </tr>
+            </thead>
+            <tbody className="block md:table-row-group">
+              {records.map((r) => (
+                <tr key={r.name} className="block border-b py-5 align-top md:table-row md:py-0">
+                  <th scope="row" className="block text-xl font-semibold md:table-cell md:w-[23%] md:py-6 md:pr-6">
+                    {r.name}
+                  </th>
+                  <td className="mt-1 block text-muted-foreground md:table-cell md:w-[27%] md:py-6 md:pr-6">{r.from}</td>
+                  <td className="mt-3 block md:table-cell md:w-[27%] md:py-6 md:pr-6">
+                    <span className="font-medium md:hidden">Shows: </span>
+                    {r.shows}
+                  </td>
+                  <td className="mt-1 block md:table-cell md:py-6">
+                    <span className="font-medium md:hidden">Misses: </span>
+                    {r.misses}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
-      )}
-      {!needsStatement && me.recordsAdded < 3 && <p className="rounded-xl border bg-card p-4">Your credit report is not added yet, so we could not check for loans you may not know.</p>}
-      <BlindSpots />
-    </Screen>
+
+        <section className="mt-24 bg-primary text-primary-foreground lg:mt-32">
+          <div className="wrap grid gap-12 py-20 lg:grid-cols-[5fr_6fr] lg:gap-16 lg:py-28">
+            <div>
+              <h2 className="heading">It looks for the ordinary reason first</h2>
+              <p className="mt-5 max-w-[48ch] text-lg text-primary-foreground/80">
+                Most differences are harmless. The same interest can be listed twice, or belong to a joint deposit already counted. Wholecount tests those reasons before it asks you to look at
+                anything.
+              </p>
+              <p className="mt-4 max-w-[48ch] text-lg text-primary-foreground/80">When it cannot tell, it says so.</p>
+            </div>
+            <div>
+              <h3 className="text-xl font-semibold">Ramesh’s bank reported ₹1,06,000 in interest. His linked deposits explain ₹38,237.</h3>
+              <ul className="mt-5 divide-y divide-primary-foreground/20 border-y border-primary-foreground/20">
+                {deposit.tested.map((t) => (
+                  <li key={t.reason} className="flex justify-between gap-6 py-4">
+                    <span>{t.reason}</span>
+                    <span className="shrink-0 text-primary-foreground/75">{testedLabel(t.fits, false)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="figures mt-5 text-xl font-semibold text-gap">₹67,763 is left with no reason</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="wrap grid items-center gap-14 pt-24 lg:grid-cols-[5fr_6fr] lg:gap-16 lg:pt-32">
+          <div>
+            <h2 className="heading">You see yours first, and choose who else does</h2>
+            <p className="mt-5 max-w-[48ch] text-lg text-muted-foreground">
+              Ramesh sees both of his findings in full. His daughter Asha sees only that there are two. He can share one of them with her and keep the other to himself.
+            </p>
+            <p className="mt-4 max-w-[48ch] text-lg text-muted-foreground">The tax statement opens on the phone it was picked on. It is not uploaded.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-4 sm:gap-8">
+            <Shot src={ownerView} alt="Ramesh’s phone, listing his unlinked SBI deposit and Cosmos Bank account" caption="On Ramesh’s phone" />
+            <Shot src={familyView} alt="Asha’s phone, saying only Ramesh can see his findings" caption="On Asha’s phone" />
+          </div>
+        </section>
+
+        <section id="results" className="wrap scroll-mt-6 pt-24 lg:pt-32">
+          <h2 className="heading max-w-[22ch]">Tested on 100 families it had never seen</h2>
+          <p className="mt-5 max-w-[62ch] text-lg text-muted-foreground">
+            We wrote 100 made-up families after the engine was finished, hid 414 problems in them and ran it once. “Simple rules” is the quick version: one rule for each kind of problem, matching
+            names only.
+          </p>
+          <div className="mt-10 grid gap-12 lg:grid-cols-2 lg:gap-16">
+            {results.map((r) => (
+              <div key={r.name}>
+                <h3 className="text-lg font-semibold">{r.name}</h3>
+                <dl className="mt-4 space-y-4">
+                  {r.bars.map(([name, value, label], i) => (
+                    <div key={name}>
+                      <div className="mb-1.5 flex justify-between gap-4">
+                        <dt className={i ? "font-semibold" : "text-muted-foreground"}>{name}</dt>
+                        <dd className={i ? "figures font-semibold" : "figures text-muted-foreground"}>{label}</dd>
+                      </div>
+                      <div className="h-9 rounded-sm bg-secondary" aria-hidden>
+                        <div className={i ? "h-full rounded-sm bg-primary" : "h-full rounded-sm bg-input"} style={{ width: `${(value / r.full) * 100}%` }} />
+                      </div>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ))}
+          </div>
+          <p className="mt-8 max-w-[62ch] text-muted-foreground">
+            These are made-up families, so this is not real-world accuracy.{" "}
+            <a href={`${site.code}/blob/main/results/unseen-first-run.md`} className="font-medium text-foreground underline underline-offset-4">
+              Read what it got wrong
+            </a>
+            .
+          </p>
+        </section>
+
+        <section className="wrap grid gap-6 pt-24 lg:grid-cols-[5fr_6fr] lg:gap-16 lg:pt-32">
+          <h2 className="heading">Made to fit inside WealthNest</h2>
+          <div className="max-w-[60ch] space-y-4 text-lg">
+            <p>WealthNest can already link a family’s accounts and fetch a credit report. Wholecount needs one more record, the tax statement, and the check that compares all three.</p>
+            <p className="text-muted-foreground">The check uses fixed rules, not a language model, so every result can show the records behind it.</p>
+          </div>
+        </section>
+
+        <section className="wrap pt-24 lg:pt-32">
+          <h2 className="heading">What it can’t do</h2>
+          <dl className="mt-8 grid gap-x-16 gap-y-8 md:grid-cols-2">
+            {limits.map(([name, text]) => (
+              <div key={name} className="border-t border-input pt-4">
+                <dt className="text-xl font-semibold">{name}</dt>
+                <dd className="mt-1.5 max-w-[52ch] text-muted-foreground">{text}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="wrap pt-24 pb-24 lg:pt-32 lg:pb-32">
+          <h2 className="heading max-w-[18ch]">Pick up any phone in the Mehta family</h2>
+          <p className="mt-5 max-w-[52ch] text-lg text-muted-foreground">Switch between four people, answer a finding, share it, or add a made-up tax statement. There is nothing to sign up for.</p>
+          <ButtonLink href="/demo" className="mt-7 h-13 px-6 text-lg">
+            Open the demo
+          </ButtonLink>
+        </section>
+      </main>
+
+      <footer className="border-t">
+        <div className="wrap flex flex-col gap-3 py-8 text-[0.9375rem] text-muted-foreground md:flex-row md:justify-between md:gap-10">
+          <p className="max-w-[70ch]">A student entry for the WealthNest National Case Study Challenge 2026. It is not a WealthNest product and is not connected to WealthNest’s systems.</p>
+          <a href={site.code} className="shrink-0 font-medium text-foreground underline underline-offset-4">
+            Code on GitHub
+          </a>
+        </div>
+      </footer>
+    </>
   );
 }
+
+const Shot = ({ src, alt, caption }: { src: typeof ownerView; alt: string; caption: string }) => (
+  <figure>
+    <Image src={src} alt={alt} sizes="(min-width: 1024px) 18rem, 45vw" placeholder="blur" className="h-auto w-full rounded-2xl border shadow-[0_24px_48px_-28px_rgb(23_38_77/0.4)] sm:rounded-3xl" />
+    <figcaption className="mt-3 text-center text-[0.9375rem] font-medium">{caption}</figcaption>
+  </figure>
+);

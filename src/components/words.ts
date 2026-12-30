@@ -7,6 +7,8 @@ export const day = (d: Day) => new Intl.DateTimeFormat("en-IN", { day: "numeric"
 
 export const isOpen = (f: CheckedFinding) => f.verdict !== "explained" && !["linked", "closed", "known"].includes(f.answer ?? "");
 
+export const testedLabel = (fits: boolean | "unknown", explained: boolean) => (fits === "unknown" ? "Could not check" : !fits ? "Ruled out" : explained ? "This is why" : "Already allowed for");
+
 export function statusLine(p: PersonResult): string {
   if (p.status === "look") return p.toLookAt === 1 ? "1 thing to look at" : `${p.toLookAt} things to look at`;
   if (p.status === "agree") return "Everything we compared agrees";

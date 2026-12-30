@@ -5,10 +5,8 @@ import { toast } from "sonner";
 import { Screen } from "@/components/screen";
 import { Compare } from "@/components/tally";
 import { Button } from "@/components/ui/button";
-import { choices, day, estimateLine, isOpen, nextSteps, slips } from "@/components/words";
+import { choices, day, estimateLine, isOpen, nextSteps, slips, testedLabel } from "@/components/words";
 import { useDemo, useFamilyCheck } from "@/data/store";
-
-const testedLabel = (fits: boolean | "unknown", explained: boolean) => (fits === "unknown" ? "Could not check" : !fits ? "Ruled out" : explained ? "This is why" : "Already allowed for");
 
 export default function FindingPage() {
   const id = decodeURIComponent(useParams<{ id: string }>().id);
@@ -17,7 +15,7 @@ export default function FindingPage() {
   const f = view.people.flatMap((p) => p.findings).find((x) => x.id === id);
   if (!f)
     return (
-      <Screen back={{ href: "/", label: "Family" }} title="You can’t see this one">
+      <Screen back={{ href: "/demo", label: "Family" }} title="You can’t see this one">
         <p>It belongs to someone else in the family, or it is no longer there.</p>
       </Screen>
     );
@@ -29,7 +27,7 @@ export default function FindingPage() {
   const sharedWith = shares.filter((s) => s.findingId === f.id).map((s) => s.withId);
 
   return (
-    <Screen back={{ href: `/person/${f.personId}`, label: mine ? "What we compared" : `Shared by ${owner}` }} title={f.title} lead={f.why}>
+    <Screen back={{ href: `/demo/person/${f.personId}`, label: mine ? "What we compared" : `Shared by ${owner}` }} title={f.title} lead={f.why}>
       {!mine && <p className="rounded-xl border bg-card p-4">These are {owner}’s records. “You” here means {owner}.</p>}
       <section className="rounded-xl border bg-card p-4" aria-label="The records side by side">
         <Compare slips={slips(f)} />
