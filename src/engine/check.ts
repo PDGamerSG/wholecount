@@ -2,6 +2,7 @@ import { countOnce } from "./count-once";
 import { findForgottenAccounts } from "./findings/accounts";
 import { findUnknownLoans } from "./findings/loans";
 import { findOddMoneyMoves } from "./findings/money-moves";
+import { findStoppedIncome } from "./findings/stopped-income";
 import type { Family, Finding, FindingKind, Paise } from "./types";
 
 /** What the owner said about a finding. */
@@ -32,7 +33,7 @@ export interface FamilyResult {
   maybeTwice: Paise;
 }
 
-const URGENCY: Record<FindingKind, number> = { loan: 0, money_move: 1, account: 2, double: 3 };
+const URGENCY: Record<FindingKind, number> = { loan: 0, money_move: 1, income: 2, account: 3, double: 4 };
 const OPEN = { look: 0, cannot_tell: 1, explained: 2 };
 const isOpen = (f: CheckedFinding) => f.verdict !== "explained" && !(f.answer && SETTLES.has(f.answer));
 
@@ -45,7 +46,7 @@ export function checkFamily(added: Family, answers: Answers = {}): FamilyResult 
   const people = family.people.filter((p) => !p.guardianId).map(({ id }): PersonResult => {
     const outside = family.outside[id] ?? {};
     const recordsAdded = [family.accounts.some((a) => a.holderIds.includes(id)), !!outside.tax, !!outside.credit].filter(Boolean).length;
-    const findings = [...findUnknownLoans(family, id), ...findOddMoneyMoves(family, id), ...findForgottenAccounts(family, id), ...doubles.filter((f) => f.personId === id)]
+    const findings = [...findUnknownLoans(family, id), ...findOddMoneyMoves(family, id), ...findStoppedIncome(family, id), ...findForgottenAccounts(family, id), ...doubles.filter((f) => f.personId === id)]
       .map((f): CheckedFinding => ({ ...f, answer: answers[f.id] }))
       .sort((a, b) => rank(a) - rank(b) || b.amount - a.amount);
     const toLookAt = findings.filter(isOpen).length;

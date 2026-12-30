@@ -95,7 +95,7 @@ export interface Family {
   outside: Record<string, OutsideRecords>;
 }
 
-export type FindingKind = "account" | "loan" | "money_move" | "double";
+export type FindingKind = "account" | "loan" | "money_move" | "income" | "double";
 export type Verdict = "explained" | "look" | "cannot_tell";
 export type RecordName = "accounts" | "tax" | "credit";
 
