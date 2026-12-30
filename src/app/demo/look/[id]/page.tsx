@@ -47,7 +47,7 @@ export default function FindingPage() {
             <div className="rounded-xl border bg-card p-4">
               <div className="flex items-start justify-between gap-4">
                 <p className="text-lg leading-snug font-semibold">{chosen.done}</p>
-                <Button variant="ghost" className="-mt-1 -mr-2 h-10 px-3 text-base" onClick={() => answer(f.id, undefined)}>
+                <Button variant="ghost" className="-mt-1 -mr-2 h-10 px-3 text-base" onClick={() => answer(f, undefined)}>
                   Change
                 </Button>
               </div>
@@ -64,7 +64,7 @@ export default function FindingPage() {
               <h2 className="mb-3 text-xl">What do you know about it?</h2>
               <div className="grid gap-2">
                 {choices(f).map((c, i) => (
-                  <Button key={c.answer} variant={i === 0 ? "default" : "outline"} className="h-12 text-base" onClick={() => answer(f.id, c.answer)}>
+                  <Button key={c.answer} variant={i === 0 ? "default" : "outline"} className="h-12 text-base" onClick={() => answer(f, c.answer)}>
                     {c.label}
                   </Button>
                 ))}
@@ -103,7 +103,7 @@ export default function FindingPage() {
                   className="h-11 rounded-full px-4 text-base aria-pressed:border-match aria-pressed:bg-match-soft aria-pressed:text-match"
                   onClick={() => {
                     if (on) unshare(f.id, p.id);
-                    else share(f.id, p.id);
+                    else share(f, p.id);
                     toast(on ? `${p.name} can no longer see this` : `Shared with ${p.name}`);
                   }}
                 >

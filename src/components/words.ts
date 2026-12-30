@@ -1,11 +1,11 @@
-import type { CheckedFinding, PersonResult } from "@/engine/check";
+import { longDay } from "@/engine/days";
+import type { Answer, CheckedFinding, PersonResult } from "@/engine/check";
 import { roughRupees, rupees } from "@/engine/money";
-import type { Day } from "@/engine/types";
 import type { Slip } from "./tally";
 
-export const day = (d: Day) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
+export const day = longDay;
 
-export const isOpen = (f: CheckedFinding) => f.verdict !== "explained" && !["linked", "closed", "known"].includes(f.answer ?? "");
+export { isOpen } from "@/engine/check";
 
 export const testedLabel = (fits: boolean | "unknown", explained: boolean) => (fits === "unknown" ? "Could not check" : !fits ? "Ruled out" : explained ? "This is why" : "Already allowed for");
 
@@ -29,8 +29,13 @@ export function slips(f: CheckedFinding): Slip[] {
   }
   if (f.kind === "loan" && f.verdict !== "explained")
     return [
-      { label: `Credit report: you owe ${f.institution}`, amount: rupees(f.amount), part: 1 },
+      { label: a.says, amount: rupees(a.amount ?? 0), part: 1 },
       { label: "Your bank history", part: 0, missing: f.verdict === "look" ? "No loan money in, no repayments out" : "Does not settle it" },
+    ];
+  if (f.kind === "double")
+    return [
+      { label: a.says, amount: rupees(f.amount), part: 1 },
+      f.verdict === "explained" ? { label: "A second copy", part: 0, missing: "Left out of the family total" } : { label: b.says, part: 0, missing: "Not sure" },
     ];
   const full = Math.max(a.amount ?? f.amount, 1);
   const has = f.verdict === "explained" ? full : (b.amount ?? 0);
@@ -43,13 +48,25 @@ export function slips(f: CheckedFinding): Slip[] {
 export const estimateLine = (f: CheckedFinding) =>
   f.estimate && `About ${roughRupees(f.estimate.low)} to ${roughRupees(f.estimate.high)}, ${f.estimate.assumes.startsWith("held") ? `if ${f.estimate.assumes}` : `from its ${f.estimate.assumes}`}. We never add this to your total.`;
 
-export interface Choice { answer: "linked" | "closed" | "known" | "not_mine" | "not_sure"; label: string; done: string }
+export interface Choice { answer: Answer; label: string; done: string }
 
 export function choices(f: CheckedFinding): Choice[] {
   if (f.kind === "loan")
     return [
       { answer: "not_mine", label: "This is not mine", done: "You said this loan is not yours" },
       { answer: "known", label: "I took this loan", done: "You said this loan is yours" },
+      { answer: "not_sure", label: "I'm not sure", done: "You marked this as not sure" },
+    ];
+  if (f.kind === "double")
+    return [
+      { answer: "same", label: "Yes, it is one account", done: "You said this is one account, so it is counted once" },
+      { answer: "different", label: "No, they are different", done: "You said these are two accounts, so both are counted" },
+      { answer: "not_sure", label: "I'm not sure", done: "You marked this as not sure" },
+    ];
+  if (f.kind === "income")
+    return [
+      { answer: "known", label: "I know why it stopped", done: "You know why this stopped" },
+      { answer: "not_mine", label: "It should still be coming", done: "You said this should still be coming" },
       { answer: "not_sure", label: "I'm not sure", done: "You marked this as not sure" },
     ];
   if (f.kind === "money_move")
@@ -75,6 +92,10 @@ export function nextSteps(f: CheckedFinding): string[] {
       `Write to ${f.institution} and ask for the application papers and the account the money went to.`,
       "If you suspect misuse of your PAN, report it at cybercrime.gov.in or call 1930.",
     ];
+  if (f.kind === "income")
+    return f.id.includes(":pension:")
+      ? ["Ask the bank that pays the pension whether this year’s life certificate was accepted. It is due every November.", "If it was missed, submit it now and ask when the payments will start again."]
+      : ["Ask whoever pays it whether the payment was sent, and to which account.", "If it was sent, ask your bank to trace it."];
   if (f.kind === "money_move" && f.actBy)
     return [
       "Find the policy papers and the date you received them. The cancellation period usually runs 30 days from that date.",

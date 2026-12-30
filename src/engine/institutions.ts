@@ -9,6 +9,7 @@ const KNOWN: [RegExp, string][] = [
   [/\bkotak mahindra bank\b|^kotak( bank)?$/, "kotak bank"],
   [/\bpunjab national bank\b|^pnb$/, "pnb"],
   [/\bbank of baroda\b|^bob$/, "bank of baroda"],
+  [/\bcorporation bank\b/, "corporation bank"],
   [/\bdepartment of posts?\b|\bindia posts?\b|\bpost office\b|\bpost ?master\b/, "india post"],
 ];
 
@@ -48,7 +49,7 @@ export function sameAccountNumber(a?: string, b?: string): "yes" | "no" | "unkno
 }
 
 const SHOWN: Record<string, string> = {
-  sbi: "State Bank of India", "hdfc bank": "HDFC Bank", "icici bank": "ICICI Bank", "axis bank": "Axis Bank",
+  "corporation bank": "Corporation Bank",   sbi: "State Bank of India", "hdfc bank": "HDFC Bank", "icici bank": "ICICI Bank", "axis bank": "Axis Bank",
   "kotak bank": "Kotak Mahindra Bank", pnb: "Punjab National Bank", "bank of baroda": "Bank of Baroda", "india post": "India Post",
 };
 const SHORT = new Set(["dbs", "sbi", "hdfc", "icici", "itc", "ongc", "ntpc", "lic", "tcs", "cdsl", "nsdl", "idfc", "rbl", "iob", "uco", "l&t"]);
@@ -67,6 +68,8 @@ export function displayName(name: string): string {
     .join(" ")
     .replace(/^./, (c) => c.toUpperCase());
 }
+
+export const visibleDigits = (n?: string): number => visibleTail(n).length;
 
 export const lastFour = (n?: string): string => visibleTail(n).slice(-4);
 

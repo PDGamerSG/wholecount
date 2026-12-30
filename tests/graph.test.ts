@@ -15,7 +15,7 @@ describe.skipIf(!NEO4J_URI)("family graph in a real Neo4j", () => {
     driver = neo4j.driver(NEO4J_URI!, neo4j.auth.basic(NEO4J_USER, NEO4J_PASSWORD));
     await prepareGraph(driver);
     await clean();
-    await saveFamily(driver, "test-1", mehtaFamily, checkFamily(mehtaFamily, answers), [{ findingId: "dad:account:deposit:sbi", withId: "asha" }]);
+    await saveFamily(driver, "test-1", mehtaFamily, checkFamily(mehtaFamily, answers), [{ findingId: "dad:account:2025:deposit:sbi", withId: "asha" }]);
   });
   afterAll(async () => {
     await clean();
@@ -25,7 +25,7 @@ describe.skipIf(!NEO4J_URI)("family graph in a real Neo4j", () => {
   test("a person reaches their own findings and those shared with them", async () => {
     const ids = (await visibleFindings(driver, "test-1", "asha")).map((f) => f.findingId);
     expect(ids).toContain("asha:loan:swift");
-    expect(ids).toContain("dad:account:deposit:sbi");
+    expect(ids).toContain("dad:account:2025:deposit:sbi");
     expect(ids.some((i) => i.startsWith("mum:"))).toBe(false);
     expect(ids.filter((i) => i.startsWith("dad:"))).toHaveLength(1);
   });

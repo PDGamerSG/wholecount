@@ -18,6 +18,7 @@ One rule sits behind everything: *something needs a look when two records that s
 |---|---|
 | **An account nobody linked** | The bank reported ₹1,06,000 interest. The linked deposits explain ₹38,237. |
 | **A loan you may not know** | It is in the credit report, but no money came in and no repayment goes out. |
+| **One account added twice** | Both parents imported the same joint deposit. It is counted once, so it cannot hide a missing one. |
 | **Money that went somewhere unexpected** | A deposit matured, and three days later the money went to a new life insurer. |
 
 Each result is *explained*, *needs a look* or *cannot tell*. A finding goes to its owner first, who can share it with one person.

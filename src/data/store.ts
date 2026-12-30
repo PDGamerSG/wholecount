@@ -7,14 +7,17 @@ import { checkFamily, viewFor, type Answer, type Answers, type Share } from "@/e
 import type { Family, TaxStatement } from "@/engine/types";
 import { mehtaFamily } from "./mehta-family";
 
+/** Answers and shares keep the amount that was on screen, so they lapse when a finding changes. */
+type Seen = { id: string; amount: number };
+
 interface DemoState {
   viewerId: string;
   answers: Answers;
   shares: Share[];
   statements: Record<string, TaxStatement>;
   viewAs: (id: string) => void;
-  answer: (findingId: string, a: Answer | undefined) => void;
-  share: (findingId: string, withId: string) => void;
+  answer: (finding: Seen, a: Answer | undefined) => void;
+  share: (finding: Seen, withId: string) => void;
   unshare: (findingId: string, withId: string) => void;
   addStatement: (personId: string, s: TaxStatement) => void;
   reset: () => void;
@@ -28,14 +31,14 @@ export const useDemo = create<DemoState>()(
     (set) => ({
       ...start,
       viewAs: (viewerId) => set({ viewerId }),
-      answer: (id, a) =>
+      answer: ({ id, amount }, a) =>
         set((s) => {
           const answers = { ...s.answers };
-          if (a) answers[id] = a;
+          if (a) answers[id] = { answer: a, amount };
           else delete answers[id];
           return { answers };
         }),
-      share: (findingId, withId) => set((s) => ({ shares: [...s.shares.filter((x) => x.findingId !== findingId || x.withId !== withId), { findingId, withId }] })),
+      share: ({ id: findingId, amount }, withId) => set((s) => ({ shares: [...s.shares.filter((x) => x.findingId !== findingId || x.withId !== withId), { findingId, withId, amount }] })),
       unshare: (findingId, withId) => set((s) => ({ shares: s.shares.filter((x) => x.findingId !== findingId || x.withId !== withId) })),
       addStatement: (id, statement) => set((s) => ({ statements: { ...s.statements, [id]: statement } })),
       reset: () => set(start),
