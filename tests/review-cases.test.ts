@@ -149,7 +149,7 @@ describe("counting once", () => {
   });
   test("a masked record cannot join two different full numbers", () => {
     const n = (id: string, number: string) => deposit({ id, number, balance: 5 * LAKH });
-    for (const o of [["a", "b", "c"], ["a", "c", "b"], ["b", "a", "c"]]) {
+    for (const o of [["a", "b", "c"], ["a", "c", "b"], ["b", "a", "c"], ["b", "c", "a"], ["c", "a", "b"], ["c", "b", "a"]]) {
       const all = { a: n("a", "000011117702"), b: n("b", "XXXXXX7702"), c: n("c", "000022227702") };
       expect(total(...o.map((k) => all[k as "a"])).linkedTotal).toBe(15 * LAKH);
     }
@@ -219,5 +219,32 @@ describe("cases from the outside families", () => {
   test("two tenants paying the same rent are two incomes", () => {
     const [a, b] = [months(["UPI/K NAIR/RENT"], 25_000), months(["UPI/M SHAH/RENT"], 25_000, 21)];
     expect(stopped([...a, ...b])).toHaveLength(1);
+  });
+});
+
+describe("second review", () => {
+  const pension = (n: number, from = "2025-04-05") => every(n, 62_000, "PENSION CREDIT", from);
+  test("a payment due in days nobody can see has not stopped", () => {
+    const old = savings({ id: "old", number: "50100123454821", coverage: { from: "2025-04-01", to: "2026-03-31" }, txns: pension(12) });
+    const now = savings({ id: "now", number: "50100123454821", coverage: { from: "2026-08-01", to: "2026-12-20" }, txns: [] });
+    expect(checkFamily(family([old, now])).people.flatMap((p) => p.findings).filter((f) => f.kind === "income")).toEqual([]);
+  });
+  test("receiving the same record again does not change what the family is told", () => {
+    const a = deposit({ id: "a" });
+    const b = deposit({ id: "b", holderIds: ["mum"] });
+    const { countedOnce, linkedTotal } = checkFamily(family([a, b]));
+    expect(checkFamily(family([a, b, { ...b }, { ...a }]))).toMatchObject({ countedOnce, linkedTotal });
+  });
+  test("an answer about which account it is does not lapse when the balance moves", () => {
+    const pair = (balance: number) => family([savings({ id: "a", balance }), savings({ id: "b", holderIds: ["mum"], balance })]);
+    const answers = { "dad:double:a": { answer: "same" as const, amount: LAKH } };
+    const dad = checkFamily(pair(3 * LAKH), answers).people.find((p) => p.personId === "dad")!;
+    expect(dad.toLookAt).toBe(0);
+    expect(checkFamily(pair(3 * LAKH), answers).linkedTotal).toBe(3 * LAKH);
+  });
+  test("an amount that is not a number is reported, not skipped", () => {
+    const { statement, notRead } = readStatement(statementFile([{ title: "Interest from deposit", src: "AIS_SFT_ACNT", from: "STATE BANK OF INDIA", rows: [{ "Interest amount": "12.5 lakh approx" }] }]), 2025);
+    expect(statement).toMatchObject({ rows: [], incomplete: true });
+    expect(notRead).toEqual(["Interest from deposit"]);
   });
 });

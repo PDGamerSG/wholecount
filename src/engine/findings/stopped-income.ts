@@ -63,7 +63,8 @@ export function findStoppedIncome(family: Family, personId: string): Finding[] {
 
   return banks.flatMap(habits).flatMap(({ kind, payer, account, last, usual, rhythm, due }): Finding[] => {
     const seenTo = account.coverage?.to;
-    if (!seenTo || seenTo < addDays(due, rhythm.grace) || daysBetween(last.date, seenTo) > OLD_NEWS) return [];
+    // The days when the next payment was due have to be visible.
+    if (!seenTo || account.coverage!.from > addDays(last.date, 1) || seenTo < addDays(due, rhythm.grace) || daysBetween(last.date, seenTo) > OLD_NEWS) return [];
 
     // Income that was already coming beside this one is someone else's payment, not the same one moved.
     const beside = (t: Txn) => credits.some((c) => c.date <= last.date && payeeKey(c.narration) === payeeKey(t.narration) && (payeeKey(t.narration) !== payer || c.id === t.id));
