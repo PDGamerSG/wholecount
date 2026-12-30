@@ -14,7 +14,7 @@ import familyView from "../../public/screens/ramesh-from-asha.webp";
 const records = [
   { name: "Linked accounts", from: "Banks, funds and brokers, with your consent", shows: "The balances and payments you remembered to link", misses: "Anything nobody linked" },
   { name: "Tax statement (AIS)", from: "The same institutions, reporting to the tax department", shows: "Interest and dividends paid on your PAN", misses: "Loans, and accounts that paid nothing" },
-  { name: "Credit report", from: "Lenders", shows: "Every loan and card in your name", misses: "Deposits and savings" },
+  { name: "Credit report", from: "Lenders", shows: "Loans and cards that lenders reported", misses: "Deposits and savings" },
 ];
 
 const results = [

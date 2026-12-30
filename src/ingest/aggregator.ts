@@ -27,6 +27,7 @@ const term = attrs.extend({
   type: z.literal("term_deposit"),
   Profile: profile,
   Summary: z.object({ principalAmount: amount, interestRate: amount, openingDate: day, maturityDate: day, currentValue: amount }),
+  Transactions: z.object({ endDate: day }).optional(),
 });
 const known = z.discriminatedUnion("type", [savings, term], { error: "This kind of account is not supported yet." });
 
@@ -57,7 +58,7 @@ export function readAggregatorAccount(xml: string, from: { institution: string; 
   const joint = a.Profile.Holders.type === "JOINT";
 
   if (a.type === "term_deposit")
-    return { joint, account: { ...base, kind: "deposit", balance: paise(a.Summary.currentValue), principal: paise(a.Summary.principalAmount), ratePct: Number(a.Summary.interestRate), openedOn: a.Summary.openingDate, maturesOn: a.Summary.maturityDate } };
+    return { joint, account: { ...base, kind: "deposit", balance: paise(a.Summary.currentValue), principal: paise(a.Summary.principalAmount), ratePct: Number(a.Summary.interestRate), openedOn: a.Summary.openingDate, maturesOn: a.Summary.maturityDate, asOf: a.Transactions?.endDate } };
 
   const { startDate, endDate, Transaction } = a.Transactions;
   // Bank entry ids can be empty, repeated or changed, so they are never used to match entries.

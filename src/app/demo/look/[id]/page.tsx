@@ -46,7 +46,7 @@ export default function FindingPage() {
           {chosen ? (
             <div className="rounded-xl border bg-card p-4">
               <div className="flex items-start justify-between gap-4">
-                <p className="text-lg leading-snug font-semibold">{chosen.done}</p>
+                <p className="text-lg leading-snug font-semibold">{f.disputed ? "Not settled yet" : chosen.done}</p>
                 <Button variant="ghost" className="-mt-1 -mr-2 h-10 px-3 text-base" onClick={() => answer(f, undefined)}>
                   Change
                 </Button>

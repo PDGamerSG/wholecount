@@ -34,14 +34,17 @@ function sameHoldings(a: LinkedAccount, b: LinkedAccount): Same {
 /** Are two linked records the same real account? "unknown" means ask, never guess. */
 export function sameAccount(a: LinkedAccount, b: LinkedAccount): Same {
   if (a.kind !== b.kind || !sameInstitution(a.institution, b.institution)) return "no";
-  // The reference the source itself gave this account.
-  if (a.id === b.id) return "yes";
   const number = sameAccountNumber(a.number, b.number);
   if (number === "no") return "no";
+  // The reference the source itself gave this account. It counts only inside one bank, and never against the number.
+  if (a.id === b.id) return "yes";
 
   if (a.kind === "deposit") {
     const facts = [[a.principal, b.principal], [a.openedOn, b.openedOn]];
     if (facts.some(([x, y]) => x !== undefined && y !== undefined && x !== y)) return "no";
+    // Changed terms can be a renewal of this deposit or another deposit. Only the holder knows.
+    const terms = [[a.ratePct, b.ratePct], [a.maturesOn, b.maturesOn]];
+    if (terms.some(([x, y]) => x !== undefined && y !== undefined && x !== y)) return "unknown";
     return number === "yes" && facts.every(([x, y]) => x !== undefined && y !== undefined) ? "yes" : "unknown";
   }
   const long = number === "yes" && Math.min(visibleDigits(a.number), visibleDigits(b.number)) >= LONG_NUMBER;

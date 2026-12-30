@@ -72,6 +72,8 @@ const CATEGORIES: [RegExp, TaxCategory][] = [
   [/^(purchase|sale) of securities/i, "securities_trade"],
 ];
 /** Real sections that say nothing about where a family's accounts are. */
+/** Sections that may point to an account even when their name is new to us. */
+const MAY_SHOW_ACCOUNTS = /interest|deposit|dividend|securit|mutual|fund|share|bank|saving/i;
 const NOT_ABOUT_ACCOUNTS = /salary|refund|payment of taxes|demand|foreign remittance|miscellaneous|rent|gst|business/i;
 
 /** Undefined when the text is not a number. An empty cell is zero. */
@@ -118,7 +120,10 @@ export function readStatement(file: unknown, startYear: number): { statement: Ta
       const title = String(element.title ?? "").trim();
       const category = CATEGORIES.find(([p]) => p.test(title))?.[1];
       if (!category) {
-        if (title && !NOT_ABOUT_ACCOUNTS.test(title)) notRead.add(title);
+        if (title && !NOT_ABOUT_ACCOUNTS.test(title)) {
+          notRead.add(title);
+          if (MAY_SHOW_ACCOUNTS.test(title)) incomplete = true;
+        }
         continue;
       }
       const reporter = cleanName(pick(table(element.l1)[0] ?? {}, /information source/i));
