@@ -20,6 +20,10 @@ interface DemoState {
   share: (finding: Seen, withId: string) => void;
   unshare: (findingId: string, withId: string) => void;
   addStatement: (personId: string, s: TaxStatement) => void;
+  /** Set when the made-up statement was asked for on someone else's phone. It is Rohan's, so it opens on his. */
+  openSample: boolean;
+  askForSample: () => void;
+  sampleOpened: () => void;
   /** Goes up on every reset, so open screens drop what they were showing. */
   round: number;
   reset: () => void;
@@ -54,6 +58,9 @@ export const useDemo = create<DemoState>()(
       share: ({ id: findingId, amount }, withId) => set((s) => ({ shares: [...s.shares.filter((x) => x.findingId !== findingId || x.withId !== withId), { findingId, withId, amount }] })),
       unshare: (findingId, withId) => set((s) => ({ shares: s.shares.filter((x) => x.findingId !== findingId || x.withId !== withId) })),
       addStatement: (id, statement) => set((s) => ({ statements: { ...s.statements, [id]: statement } })),
+      openSample: false,
+      askForSample: () => set({ viewerId: "rohan", openSample: true }),
+      sampleOpened: () => set({ openSample: false }),
       round: 0,
       reset: () => set((s) => ({ ...start, round: s.round + 1 })),
     }),

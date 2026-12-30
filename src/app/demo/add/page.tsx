@@ -1,7 +1,7 @@
 "use client";
 
 import { FileText, Landmark, PiggyBank, TrendingUp } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Screen } from "@/components/screen";
 import { ButtonLink } from "@/components/button-link";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,8 @@ export default function AddPage() {
 
 function AddStatement() {
   const { viewerId, nameOf } = useFamilyCheck();
-  const addStatement = useDemo((s) => s.addStatement);
+  const { addStatement, openSample, askForSample, sampleOpened } = useDemo();
+  const [noYear, setNoYear] = useState<unknown>();
   const picker = useRef<HTMLInputElement>(null);
   const [locked, setLocked] = useState<{ text: string; name: string }>();
   const [owner, setOwner] = useState({ pan: "", dateOfBirth: "" });
@@ -36,11 +37,12 @@ function AddStatement() {
     setBusy(true);
     try {
       const file = await openStatement(text, who);
-      const result = readStatement(file, startYearFromFileName(name) ?? 2025);
-      addStatement(viewerId, result.statement);
-      setRead(result);
       setLocked(undefined);
       setOwner({ pan: "", dateOfBirth: "" });
+      const year = startYearFromFileName(name);
+      readStatement(file, year ?? 2025);
+      if (year) keep(file, year);
+      else setNoYear(file);
     } catch (e) {
       const message = e instanceof Error ? e.message : "This file could not be read.";
       if (/locked/.test(message)) setLocked({ text, name });
@@ -50,7 +52,15 @@ function AddStatement() {
     }
   }
 
+  function keep(file: unknown, year: number) {
+    const result = readStatement(file, year);
+    addStatement(viewerId, result.statement);
+    setNoYear(undefined);
+    setRead(result);
+  }
+
   async function trySample() {
+    if (viewerId !== "rohan") return askForSample();
     setError("");
     setBusy(true);
     try {
@@ -62,6 +72,16 @@ function AddStatement() {
       setBusy(false);
     }
   }
+
+  const opening = useEffectEvent(() => {
+    sampleOpened();
+    void trySample();
+  });
+  useEffect(() => {
+    if (!openSample) return;
+    const soon = setTimeout(opening);
+    return () => clearTimeout(soon);
+  }, [openSample]);
 
   if (read) {
     const places = startHere(read.statement);
@@ -108,7 +128,19 @@ function AddStatement() {
         </ol>
       </section>
 
-      {locked ? (
+      {noYear !== undefined ? (
+        <section className="rounded-xl border bg-card p-4" aria-labelledby="year">
+          <h2 id="year" className="text-xl">Which year is this statement for?</h2>
+          <p className="mt-1 mb-3 text-muted-foreground">The file name does not say. Interest is compared year by year, so this matters.</p>
+          <div className="grid gap-2">
+            {[2025, 2024, 2023].map((y) => (
+              <Button key={y} variant="outline" className="h-12 text-base" onClick={() => keep(noYear, y)}>
+                April {y} to March {y + 1}
+              </Button>
+            ))}
+          </div>
+        </section>
+      ) : locked ? (
         <form
           className="space-y-4 rounded-xl border bg-card p-4"
           onSubmit={(e) => {
@@ -143,7 +175,7 @@ function AddStatement() {
             }}
           />
           <Button disabled={busy} className="h-12 text-base" onClick={trySample}>
-            {busy ? "Opening…" : "Try a made-up statement"}
+            {busy ? "Opening…" : viewerId === "rohan" ? "Try a made-up statement" : "Try Rohan’s made-up statement"}
           </Button>
           <Button variant="outline" disabled={busy} className="h-12 text-base" onClick={() => picker.current?.click()}>
             <FileText aria-hidden /> Choose a file

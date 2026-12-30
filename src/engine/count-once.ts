@@ -1,4 +1,4 @@
-import { displayName, lastFour } from "./institutions";
+import { displayName, institutionKey, lastFour } from "./institutions";
 import { mergeTxns } from "./merge-history";
 import { sameAccount, type Same } from "./same-account";
 import type { Family, Finding, LinkedAccount, Paise } from "./types";
@@ -63,7 +63,10 @@ export function countOnce(family: Family, answers: Answers = {}): Counted {
 
   // The same delivery received again is one record, before anything is counted.
   const received = new Map<string, LinkedAccount>();
-  for (const a of [...family.accounts].sort(newerFirst)) received.set(a.id, received.has(a.id) ? merge(received.get(a.id)!, a) : a);
+  for (const a of [...family.accounts].sort(newerFirst)) {
+    const key = [a.id, a.kind, institutionKey(a.institution), lastFour(a.number)].join("|");
+    received.set(key, received.has(key) ? merge(received.get(key)!, a) : a);
+  }
   const accounts = [...received.values()].sort((a, b) => newerFirst(a, b) || a.id.localeCompare(b.id));
   const pairs = accounts.flatMap((x, i) => accounts.slice(i + 1).map((y) => ({ x, y, natural: sameAccount(x, y) }))).filter((p) => p.natural !== "no");
 
@@ -71,13 +74,13 @@ export function countOnce(family: Family, answers: Answers = {}): Counted {
   const answerFor = (x: LinkedAccount, y: LinkedAccount) => now.find((p) => (p.x === x && p.y === y) || (p.x === y && p.y === x))?.now ?? "no";
   // One record can match two that certainly differ. Then it is not clear whose copy it is, so nothing is joined.
   const groups = connected(accounts, now.filter((p) => p.now === "yes")).flatMap((g) => (g.some((x, i) => g.slice(i + 1).some((y) => answerFor(x, y) === "no")) ? g.map((x) => [x]) : [g]));
-  const merged = groups.map((g) => g.reduce(merge));
+  const merged = groups.map((g) => ({ ...g.reduce(merge) }));
   const place = new Map(groups.flatMap((g, i) => g.map((x) => [x, merged[i]] as const)));
 
   const findings = new Map<string, Finding>();
   for (const { x, y, natural } of pairs) {
     const joined = place.get(x) === place.get(y);
-    for (const q of askedOf(x, y)) if (joined || !findings.has(q.id)) findings.set(q.id, describe(q.id, q.personId, q.own, joined, natural === "yes"));
+    for (const q of askedOf(x, y)) if (joined || !findings.has(q.id)) findings.set(q.id, describe(q.id, q.personId, q.own, joined, natural === "yes", joined && asOf(x) === asOf(y) && x.balance !== y.balance));
   }
 
   for (const { x, y } of pairs) {
@@ -87,7 +90,15 @@ export function countOnce(family: Family, answers: Answers = {}): Counted {
       for (const q of asked) findings.set(q.id, { ...findings.get(q.id)!, verdict: "cannot_tell", disputed: true, why: "The holders of this account gave different answers, so both records stay in the total for now." });
   }
 
+  // "The same" was said, but joining would also join two accounts that certainly differ.
+  for (const { x, y, now: said } of now)
+    if (said === "yes" && place.get(x) !== place.get(y))
+      for (const q of askedOf(x, y).filter((q) => answers[q.id] === "same"))
+        findings.set(q.id, { ...findings.get(q.id)!, verdict: "cannot_tell", disputed: true, why: "This record fits two different accounts, so it cannot be joined to both. Check the full account number on each statement." });
+
   const inDoubt = connected(merged, now.filter((p) => p.now !== "no").map((p) => ({ x: place.get(p.x)!, y: place.get(p.y)! })));
+  // All but the newest of each doubtful group. Later checks must not lean on them.
+  for (const g of inDoubt) for (const a of [...g].sort(newerFirst).slice(1)) a.maybeCopy = true;
   const sum = (as: LinkedAccount[]) => as.reduce((s, a) => s + a.balance, 0);
   const order = new Map(family.accounts.map((a, i) => [a.id, i]));
   return {
@@ -110,7 +121,7 @@ function connected<T>(items: T[], links: { x: T; y: T }[]): T[][] {
   return [...new Set(group.values())].map((g) => items.filter((i) => g.includes(i)));
 }
 
-function describe(id: string, personId: string, own: LinkedAccount, sure: boolean, fits: boolean): Finding {
+function describe(id: string, personId: string, own: LinkedAccount, sure: boolean, fits: boolean, undated: boolean): Finding {
   const bank = own.kind === "demat" || own.kind === "fund" ? own.institution : displayName(own.institution);
   const ends = lastFour(own.number);
   const name = `${bank} ${KIND[own.kind]}${ends ? ` ending ${ends}` : ""}`;
@@ -120,7 +131,7 @@ function describe(id: string, personId: string, own: LinkedAccount, sure: boolea
     verdict: sure ? "explained" : "cannot_tell",
     title: sure ? `${name} is counted once` : `Is your ${name} a joint one?`,
     why: sure
-      ? `It was added twice with the same ${what}, so the family total has it once.`
+      ? `It was added twice with the same ${what}, so the family total has it once.${undated ? " The two records show different balances and no dates, so the lower one is used." : ""}`
       : fits
         ? "It matches another record, but not clearly enough to join them. Both are in the total until you say."
         : "A record that looks like it was added twice. If it is the same account, the family total is too high.",

@@ -1,5 +1,5 @@
 import { accountsOf } from "../family";
-import { displayName, institutionKey, lastFour, sameAccountNumber, sameAfterMerger, sameInstitution } from "../institutions";
+import { displayName, institutionKey, lastFour, sameAccountNumber, sameAfterMerger, sameInstitution, visibleDigits } from "../institutions";
 import { interestInYear, interestSinceOpening } from "../interest";
 import { roughRupees, rupees } from "../money";
 import { byAccount, reportedOnce, withoutCopies } from "../rows";
@@ -46,8 +46,11 @@ function deposits(rows: TaxRow[], mine: LinkedAccount[], personId: string, start
     const own = linked.filter((a) => a.holderIds.length === 1 && a.holderIds[0] === personId).reduce((s, a) => s + interestInYear(a, startYear), 0);
     const short = own - reported > Math.max(500_00, own * 0.25);
     const matches = linked.length > 0 && !short && (gap <= 0 || closeEnough(gap, reported));
-    const verdict: Verdict = matches ? "explained" : short || allAtOnce || unknownTerms ? "cannot_tell" : "look";
-    const amount = verdict === "explained" ? reported : Math.abs(gap);
+    // If it matches only by counting a record that may be a copy, it does not match yet.
+    const sureOf = linked.filter((a) => !a.maybeCopy).reduce((s, a) => s + interestInYear(a, startYear), 0);
+    const leansOnCopy = matches && !closeEnough(reported - sureOf, reported) && reported > sureOf;
+    const verdict: Verdict = leansOnCopy ? "cannot_tell" : matches ? "explained" : short || allAtOnce || unknownTerms ? "cannot_tell" : "look";
+    const amount = verdict === "explained" ? reported : leansOnCopy ? reported - sureOf : Math.abs(gap);
     return {
       id: `deposit:${key}`,
       verdict,
@@ -55,11 +58,13 @@ function deposits(rows: TaxRow[], mine: LinkedAccount[], personId: string, start
       amount,
       title:
         verdict === "explained" ? `${name} deposits match`
+        : leansOnCopy ? `${name} may hold a deposit you have not linked`
         : short ? `${name} reported less interest than expected`
         : linked.length ? `${name} may hold a deposit you have not linked`
         : `A deposit at ${name} is not linked`,
       why:
         verdict === "explained" ? "The interest it reported fits the deposits you linked."
+        : leansOnCopy ? "The interest matches only if two of your records are two different deposits. Settle that question first."
         : short ? `Your linked deposits should have earned about ${rupees(expected)}. A deposit may have ended early, or the statement is not complete yet.`
         : allAtOnce ? "This looks like several years of interest reported in one year, so it may not be a missing deposit."
         : unknownTerms ? "A linked deposit has no rate or start date, so we cannot work out what it should have earned."
@@ -91,7 +96,9 @@ function savings(rows: TaxRow[], mine: LinkedAccount[]): Draft[] {
     const merged = mine.filter((a) => a.kind === "savings" && sameAfterMerger(a.institution, reporter));
     const moved = merged.length > 0;
     const sameNumber = merged.some((a) => sameAccountNumber(a.number, accountNumber) === "yes");
-    const verdict: Verdict = answers.includes("yes") || sameNumber ? "explained" : answers.includes("unknown") || moved ? "cannot_tell" : "look";
+    // Four shown digits can fit two linked accounts. Then the statement does not say which one it means.
+    const fitsTwo = answers.filter((a) => a === "yes").length > 1 && visibleDigits(accountNumber) < 8;
+    const verdict: Verdict = fitsTwo ? "cannot_tell" : answers.includes("yes") || sameNumber ? "explained" : answers.includes("unknown") || moved ? "cannot_tell" : "look";
     const ends = lastFour(accountNumber);
     const which = ends ? `account ending ${ends}` : "account";
     return {
@@ -102,6 +109,7 @@ function savings(rows: TaxRow[], mine: LinkedAccount[]): Draft[] {
       title: verdict === "explained" ? `${name} ${which} matches` : `${name} ${which} is not linked`,
       why:
         verdict === "explained" ? "The account in the tax statement is one you linked."
+        : fitsTwo ? "You linked two accounts here with these last four digits, and the statement does not say which one this is."
         : moved ? `${name} and ${displayName(merged[0].institution)} merged, and you have a linked account there. This may be the same one under another number.`
         : verdict === "cannot_tell" ? "The statement gives no usable account number, so it may be the one you already linked."
         : atBank.length ? "You linked a different account at this bank."
@@ -111,7 +119,7 @@ function savings(rows: TaxRow[], mine: LinkedAccount[]): Draft[] {
         { record: "accounts", says: verdict === "explained" ? "Linked" : atBank.length ? `Linked here: ${atBank.map((a) => lastFour(a.number) || "no number").join(", ")}` : "Nothing linked at this bank" },
       ],
       tested: [
-        { reason: "The same account under a masked number", fits: answers.includes("yes") ? true : answers.includes("unknown") ? "unknown" : false },
+        { reason: "The same account under a masked number", fits: fitsTwo ? "unknown" : answers.includes("yes") ? true : answers.includes("unknown") ? "unknown" : false },
         { reason: "A bank that merged into one you linked", fits: sameNumber ? true : moved ? "unknown" : false },
       ],
       estimate: verdict === "look"
@@ -155,12 +163,14 @@ const otherDepository = (a: string, b: string) => /cdsl|nsdl/i.test(a) && /cdsl|
 
 function trades(rows: TaxRow[], mine: LinkedAccount[]): Draft[] {
   const demats = mine.filter((a) => a.kind === "demat");
-  return byAccount(rows).map((group) => {
+  const groups = byAccount(rows);
+  return groups.map((group, i) => {
+    const shared = groups.some((g, j) => j !== i && lastFour(g[0].accountNumber) === lastFour(group[0].accountNumber));
     const ends = lastFour(group[0].accountNumber);
     const answers = demats.map((a) => (otherDepository(a.institution, group[0].reporter) ? "no" : sameAccountNumber(a.number, group[0].accountNumber)));
     const verdict: Verdict = answers.includes("yes") ? "explained" : answers.includes("unknown") ? "cannot_tell" : "look";
     return {
-      id: `demat:${ends}`, verdict, institution: "Demat account", amount: sum(group),
+      id: shared ? `demat:${ends}:${institutionKey(group[0].reporter)}:${group[0].accountNumber ?? ""}` : `demat:${ends}`, verdict, institution: "Demat account", amount: sum(group),
       title: verdict === "explained" ? "Demat account matches" : `A demat account${ends ? ` ending ${ends}` : ""} is not linked`,
       why: verdict === "explained" ? "The trades belong to a demat account you linked." : "Shares or funds were traded under a client number that is not linked.",
       evidence: [{ record: "tax", says: `Trades under client number ending ${ends || "unknown"}`, amount: sum(group) }, { record: "accounts", says: demats.length ? `Linked: ${demats.map((a) => lastFour(a.number)).join(", ")}` : "No demat account is linked" }],

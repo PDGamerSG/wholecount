@@ -40,6 +40,8 @@ export interface LinkedAccount {
   /** Savings only. The days `txns` covers, both ends included. */
   coverage?: { from: Day; to: Day };
   txns?: Txn[];
+  /** Set while it is not settled whether this record is a second copy of another. */
+  maybeCopy?: boolean;
   /** Companies or schemes held, for demat and fund accounts. */
   holdings?: string[];
 }

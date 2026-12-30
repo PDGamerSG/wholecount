@@ -72,7 +72,8 @@ const tryThis: Record<string, string> = {
 
 function ViewAs() {
   const { adults, viewerId } = useFamilyCheck();
-  const { viewAs, reset } = useDemo();
+  const { viewAs, reset, statements } = useDemo();
+  const hint = statements[viewerId] ? "A tax statement was added here. Open this person to see what it shows, or start over." : tryThis[viewerId];
   return (
     <fieldset className="lg:mt-8 lg:flex lg:max-w-md lg:flex-1 lg:flex-col">
       <legend className="float-left mb-1.5 text-sm font-medium text-muted-foreground lg:sr-only">Whose phone are you holding?</legend>
@@ -92,7 +93,7 @@ function ViewAs() {
           </button>
         ))}
       </div>
-      <p className="mt-6 hidden min-h-24 text-xl leading-snug lg:block">{tryThis[viewerId]}</p>
+      <p className="mt-6 hidden min-h-24 text-xl leading-snug lg:block">{hint}</p>
       <p className="mb-6 hidden text-muted-foreground lg:block">Everyone here is made up. Each person can open only their own findings, and anything shared with them.</p>
     </fieldset>
   );
