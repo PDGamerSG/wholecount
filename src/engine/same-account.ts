@@ -34,6 +34,8 @@ function sameHoldings(a: LinkedAccount, b: LinkedAccount): Same {
 /** Are two linked records the same real account? "unknown" means ask, never guess. */
 export function sameAccount(a: LinkedAccount, b: LinkedAccount): Same {
   if (a.kind !== b.kind || !sameInstitution(a.institution, b.institution)) return "no";
+  // The reference the source itself gave this account.
+  if (a.id === b.id) return "yes";
   const number = sameAccountNumber(a.number, b.number);
   if (number === "no") return "no";
 

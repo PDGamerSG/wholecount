@@ -1,7 +1,7 @@
 import type { Txn } from "./types";
 
 /** What an entry says, without its id. Banks may leave ids out, repeat them or change them between fetches. */
-export const entryKey = (t: Txn): string => `${t.date}|${t.amount}|${t.narration.toLowerCase().replace(/\s+/g, " ").trim()}`;
+export const entryKey = (t: Txn): string => `${t.date}|${t.amount}|${t.narration.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()}`;
 
 export function countEntries(txns: Txn[]): Map<string, number> {
   const counts = new Map<string, number>();

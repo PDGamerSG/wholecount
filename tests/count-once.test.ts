@@ -85,21 +85,21 @@ test("counting a joint deposit twice would hide a forgotten one", () => {
 describe("when it cannot be sure", () => {
   const f = family([savings({ id: "a" }), savings({ id: "b", holderIds: ["mum"], balance: 3 * LAKH })]);
   test("both stay in the total, with the amount in doubt shown", () => {
-    expect(checkFamily(f)).toMatchObject({ linkedTotal: 4 * LAKH, countedOnce: 0, maybeTwice: LAKH });
+    expect(checkFamily(f)).toMatchObject({ linkedTotal: 4 * LAKH, countedOnce: 0, maybeTwice: 3 * LAKH });
   });
   test("each person is asked about their own account, without the other's name or balance", () => {
     const [mine] = doubles(f, "dad");
     expect(mine).toMatchObject({ verdict: "cannot_tell", amount: LAKH });
     expect(JSON.stringify(mine)).not.toMatch(/Mum|3,00,000|"b"/);
   });
-  test("'it is joint' counts it once", () => {
+  test("'it is joint' counts it once, at the lower of two equally new balances", () => {
     const [{ id }] = doubles(f, "dad");
-    expect(checkFamily(f, { [id]: "same" }).linkedTotal).toBe(3 * LAKH);
+    expect(checkFamily(f, { [id]: "same" }).linkedTotal).toBe(LAKH);
   });
   test("two holders who disagree leave it open", () => {
     const a = doubles(f, "dad")[0].id;
     const b = doubles(f, "mum")[0].id;
-    expect(checkFamily(f, { [a]: "same", [b]: "different" })).toMatchObject({ linkedTotal: 4 * LAKH, maybeTwice: LAKH });
+    expect(checkFamily(f, { [a]: "same", [b]: "different" })).toMatchObject({ linkedTotal: 4 * LAKH, maybeTwice: 3 * LAKH });
   });
 });
 

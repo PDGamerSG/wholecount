@@ -20,7 +20,7 @@ const from = { institution: "HDFC Bank", holderIds: ["dad"] };
 describe("reading an Account Aggregator record", () => {
   test("a savings account: exact paise, signs and Indian days", () => {
     const { account } = readAggregatorAccount(savings(entry({ amount: "1234.56", at: "2026-05-01T20:00:00Z", text: "RENT RECEIVED" }) + entry({ type: "DEBIT", amount: "0.29", at: "2026-05-02T10:00:00+05:30", text: "M&amp;M CHARGES" }), "2026-05-01", "2026-05-31"), from);
-    expect(account).toMatchObject({ kind: "savings", institution: "HDFC Bank", number: "XXXXXXXX4821", balance: 50_000_10, coverage: { from: "2026-05-01", to: "2026-05-31" }, asOf: "2026-05-31" });
+    expect(account).toMatchObject({ kind: "savings", institution: "HDFC Bank", number: "XXXXXXXX4821", balance: 50_000_10, coverage: { from: "2026-05-01", to: "2026-05-31" }, asOf: "2026-05-31T09:00:00+05:30" });
     // 8 pm UTC is already the next day in India.
     expect(account.txns!.map((t) => [t.date, t.amount])).toEqual([["2026-05-02", 1234_56], ["2026-05-02", -29]]);
     expect(account.txns![1].narration).toBe("M&M CHARGES");

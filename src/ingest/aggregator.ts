@@ -62,5 +62,5 @@ export function readAggregatorAccount(xml: string, from: { institution: string; 
   const { startDate, endDate, Transaction } = a.Transactions;
   // Bank entry ids can be empty, repeated or changed, so they are never used to match entries.
   const txns = Transaction.map((t, i): Txn => ({ id: `${a.linkedAccRef}:${i}`, date: indianDay(t.transactionTimestamp), amount: (t.type === "DEBIT" ? -1 : 1) * Math.abs(paise(t.amount)), narration: t.narration }));
-  return { joint, account: { ...base, kind: "savings", balance: paise(a.Summary.currentBalance), asOf: indianDay(a.Summary.balanceDateTime), coverage: { from: startDate, to: endDate }, txns } };
+  return { joint, account: { ...base, kind: "savings", balance: paise(a.Summary.currentBalance), asOf: a.Summary.balanceDateTime, coverage: { from: startDate, to: endDate }, txns } };
 }

@@ -2,6 +2,7 @@ import { accountsOf } from "../family";
 import { displayName, institutionKey, lastFour, mergedInto, sameAccountNumber, sameInstitution } from "../institutions";
 import { interestInYear, interestSinceOpening } from "../interest";
 import { roughRupees, rupees } from "../money";
+import { byAccount, reportedOnce, withoutCopies } from "../rows";
 import type { Family, Finding, LinkedAccount, Paise, TaxRow, Tested, Verdict } from "../types";
 
 /** Typical yearly rates, used only to turn unexplained interest into a rough size. */
@@ -9,14 +10,6 @@ const DEPOSIT_RATES = { low: 6.5, high: 7.5 };
 const SAVINGS_RATES = { low: 2.5, high: 4 };
 
 const sum = (rows: TaxRow[]) => rows.reduce((s, r) => s + r.amount, 0);
-
-/**
- * The same income can be listed by the bank's report and again as tax deducted.
- * The larger of the two is the real figure.
- */
-export function reportedOnce(rows: TaxRow[]): Paise {
-  return Math.max(sum(rows.filter((r) => r.source === "report")), sum(rows.filter((r) => r.source === "tds")));
-}
 
 const closeEnough = (gap: Paise, reported: Paise) => Math.abs(gap) <= Math.max(500_00, reported * 0.05);
 
@@ -33,7 +26,7 @@ export function groupBy<T>(items: T[], key: (t: T) => string): Map<string, T[]> 
 
 type Draft = Omit<Finding, "personId" | "kind">;
 
-function deposits(rows: TaxRow[], mine: LinkedAccount[], startYear: number): Draft[] {
+function deposits(rows: TaxRow[], mine: LinkedAccount[], personId: string, startYear: number): Draft[] {
   return [...groupBy(rows, (r) => institutionKey(r.reporter))].map(([key, group]) => {
     const name = displayName(group[0].reporter);
     const reported = reportedOnce(group);
@@ -49,8 +42,12 @@ function deposits(rows: TaxRow[], mine: LinkedAccount[], startYear: number): Dra
       { reason: "A linked deposit that closed during the year", fits: linked.some((a) => !!a.closedOn) },
       { reason: "Several years of interest reported in one year", fits: allAtOnce && !closeEnough(gap, reported) },
     ];
-    const verdict: Verdict = gap <= 0 || closeEnough(gap, reported) ? "explained" : allAtOnce || unknownTerms ? "cannot_tell" : "look";
-    const amount = verdict === "explained" ? reported : gap;
+    // A joint or a child's deposit may be reported under someone else, so only this person's own deposits must appear here.
+    const own = linked.filter((a) => a.holderIds.length === 1 && a.holderIds[0] === personId).reduce((s, a) => s + interestInYear(a, startYear), 0);
+    const short = own - reported > Math.max(500_00, own * 0.25);
+    const matches = linked.length > 0 && !short && (gap <= 0 || closeEnough(gap, reported));
+    const verdict: Verdict = matches ? "explained" : short || allAtOnce || unknownTerms ? "cannot_tell" : "look";
+    const amount = verdict === "explained" ? reported : Math.abs(gap);
     return {
       id: `deposit:${key}`,
       verdict,
@@ -58,10 +55,12 @@ function deposits(rows: TaxRow[], mine: LinkedAccount[], startYear: number): Dra
       amount,
       title:
         verdict === "explained" ? `${name} deposits match`
+        : short ? `${name} reported less interest than expected`
         : linked.length ? `${name} may hold a deposit you have not linked`
         : `A deposit at ${name} is not linked`,
       why:
         verdict === "explained" ? "The interest it reported fits the deposits you linked."
+        : short ? `Your linked deposits should have earned about ${rupees(expected)}. A deposit may have ended early, or the statement is not complete yet.`
         : allAtOnce ? "This looks like several years of interest reported in one year, so it may not be a missing deposit."
         : unknownTerms ? "A linked deposit has no rate or start date, so we cannot work out what it should have earned."
         : linked.length ? `Your linked deposits explain ${rupees(expected)}. Nothing explains the other ${rupees(gap)}.`
@@ -79,8 +78,11 @@ function deposits(rows: TaxRow[], mine: LinkedAccount[], startYear: number): Dra
 }
 
 function savings(rows: TaxRow[], mine: LinkedAccount[]): Draft[] {
-  const groups = groupBy(rows, (r) => `${institutionKey(r.reporter)}:${lastFour(r.accountNumber)}`);
-  return [...groups].map(([key, group]) => {
+  const groups = byAccount(rows);
+  return groups.map((group, i) => {
+    const plain = (g: TaxRow[]) => `${institutionKey(g[0].reporter)}:${lastFour(g[0].accountNumber)}`;
+    // Two accounts at one bank can share their last four digits. Then the name needs more of the number.
+    const key = groups.some((g, j) => j !== i && plain(g) === plain(group)) ? `${plain(group)}:${group[0].accountNumber}` : plain(group);
     const { reporter, accountNumber } = group[0];
     const name = displayName(reporter);
     const reported = reportedOnce(group);
@@ -147,10 +149,14 @@ function dividends(rows: TaxRow[], mine: LinkedAccount[]): Draft[] {
   return drafts;
 }
 
+/** CDSL and NSDL number their accounts separately. */
+const otherDepository = (a: string, b: string) => /cdsl|nsdl/i.test(a) && /cdsl|nsdl/i.test(b) && /cdsl/i.test(a) !== /cdsl/i.test(b);
+
 function trades(rows: TaxRow[], mine: LinkedAccount[]): Draft[] {
   const demats = mine.filter((a) => a.kind === "demat");
-  return [...groupBy(rows, (r) => lastFour(r.accountNumber))].map(([ends, group]) => {
-    const answers = demats.map((a) => sameAccountNumber(a.number, group[0].accountNumber));
+  return byAccount(rows).map((group) => {
+    const ends = lastFour(group[0].accountNumber);
+    const answers = demats.map((a) => (otherDepository(a.institution, group[0].reporter) ? "no" : sameAccountNumber(a.number, group[0].accountNumber)));
     const verdict: Verdict = answers.includes("yes") ? "explained" : answers.includes("unknown") ? "cannot_tell" : "look";
     return {
       id: `demat:${ends}`, verdict, institution: "Demat account", amount: sum(group),
@@ -167,14 +173,14 @@ export function findForgottenAccounts(family: Family, personId: string): Finding
   const statement = family.outside[personId]?.tax;
   if (!statement) return [];
   const mine = accountsOf(family, personId);
-  const of = (c: TaxRow["category"]) => statement.rows.filter((r) => r.category === c && r.amount > 0);
+  const of = (c: TaxRow["category"]) => withoutCopies(statement.rows).filter((r) => r.category === c && r.amount > 0);
   const drafts = [
-    ...deposits(of("deposit_interest"), mine, statement.startYear),
+    ...deposits(of("deposit_interest"), mine, personId, statement.startYear),
     ...savings(of("savings_interest"), mine),
     ...trades(of("securities_trade"), mine),
     ...dividends(of("dividend"), mine),
   ];
-  return drafts.map((d) => ({ ...d, id: `${personId}:account:${d.id}`, personId, kind: "account" as const }));
+  return drafts.map((d) => ({ ...d, id: `${personId}:account:${statement.startYear}:${d.id}`, personId, kind: "account" as const }));
 }
 
 export const sizeText = (e: NonNullable<Finding["estimate"]>) => `About ${roughRupees(e.low)} to ${roughRupees(e.high)}, if ${e.assumes}`;

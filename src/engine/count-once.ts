@@ -17,9 +17,14 @@ export interface Counted {
 
 const KIND = { savings: "account", deposit: "deposit", demat: "demat account", fund: "fund account" };
 
-/** The day a record was true. The newer copy wins. */
-const asOf = (a: LinkedAccount) => a.asOf ?? a.coverage?.to ?? "";
-const newerFirst = (a: LinkedAccount, b: LinkedAccount) => asOf(b).localeCompare(asOf(a)) || b.balance - a.balance;
+/** When a record was true. The newer copy wins. */
+function asOf(a: LinkedAccount): number {
+  const when = a.asOf ?? a.coverage?.to;
+  if (!when) return 0;
+  return Date.parse(when.length === 10 ? `${when}T23:59:59+05:30` : when);
+}
+/** Of two equally new copies the lower balance comes first, so the total is never overstated. */
+const newerFirst = (a: LinkedAccount, b: LinkedAccount) => asOf(b) - asOf(a) || a.balance - b.balance;
 
 function joinCoverage(a: LinkedAccount, b: LinkedAccount): LinkedAccount["coverage"] {
   if (!a.coverage || !b.coverage) return a.coverage ?? b.coverage;
@@ -60,8 +65,16 @@ export function countOnce(family: Family, answers: Answers = {}): Counted {
   const pairs = accounts.flatMap((x, i) => accounts.slice(i + 1).map((y) => ({ x, y, natural: sameAccount(x, y) }))).filter((p) => p.natural !== "no");
 
   const findings = new Map<string, Finding>();
-  for (const { x, y, natural } of pairs)
+  // The same delivery received twice needs no words.
+  for (const { x, y, natural } of pairs.filter((p) => p.x.id !== p.y.id))
     for (const q of askedOf(x, y)) if (natural === "yes" || !findings.has(q.id)) findings.set(q.id, describe(q.id, q.personId, q.own, natural));
+
+  for (const { x, y } of pairs) {
+    const asked = askedOf(x, y);
+    const said = asked.map((q) => answers[q.id]);
+    if (said.includes("same") && said.includes("different"))
+      for (const q of asked) findings.set(q.id, { ...findings.get(q.id)!, verdict: "cannot_tell", disputed: true, why: "The holders of this account gave different answers, so both records stay in the total for now." });
+  }
 
   const now = pairs.map((p) => ({ ...p, now: decide(p.x, p.y, p.natural) }));
   const answerFor = (x: LinkedAccount, y: LinkedAccount) => now.find((p) => (p.x === x && p.y === y) || (p.x === y && p.y === x))?.now ?? "no";
@@ -77,7 +90,7 @@ export function countOnce(family: Family, answers: Answers = {}): Counted {
     family: { ...family, accounts: merged.sort((a, b) => order.get(a.id)! - order.get(b.id)!) },
     findings: [...findings.values()],
     countedOnce: sum(accounts) - sum(merged),
-    maybeTwice: inDoubt.reduce((s, g) => s + sum(g) - Math.max(...g.map((a) => a.balance)), 0),
+    maybeTwice: inDoubt.reduce((s, g) => s + sum(g) - [...g].sort(newerFirst)[0].balance, 0),
   };
 }
 

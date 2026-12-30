@@ -1,9 +1,10 @@
 import { addDays, daysBetween } from "../days";
-import { lastFour } from "../institutions";
+import { lastFour, sameInstitution } from "../institutions";
 import { interestSinceOpening } from "../interest";
 import { rupees } from "../money";
 import { insurerKey, insurerName, isLifeInsurer, payeeKey } from "../narration";
 import type { Day, Family, Finding, LinkedAccount, Txn, Verdict } from "../types";
+import { groupBy } from "./accounts";
 
 /** Days a new life policy can usually be cancelled in, counted here from the payment to stay on the safe side. */
 const CANCEL_DAYS = 30;
@@ -25,6 +26,8 @@ export function findOddMoneyMoves(family: Family, personId: string): Finding[] {
 
   const make = (f: Omit<Finding, "personId" | "kind">): Finding => ({ ...f, id: `${personId}:money:${f.id}`, personId, kind: "money_move" });
   const handledInsurers = new Set<string>();
+  /** One credit can be the proceeds of one deposit only. */
+  const claimed = new Set<string>();
 
   /** Is this the first time money goes to this insurer? */
   function newPolicy(pay: Seen, after?: LinkedAccount): Finding {
@@ -66,15 +69,17 @@ export function findOddMoneyMoves(family: Family, personId: string): Finding[] {
     const interest = interestSinceOpening(d, Number(end.slice(0, 4)));
     const full = d.principal + interest;
     const fits = (amount: number) => amount >= full - interest * 0.35 - 500_00 && amount <= full * 1.01;
-    const inWindow = txns.filter((t) => t.amount > 0 && daysBetween(end, t.date) >= -1 && daysBetween(end, t.date) <= 7);
+    const inWindow = txns.filter((t) => t.amount > 0 && !claimed.has(t.id) && daysBetween(end, t.date) >= -1 && daysBetween(end, t.date) <= 7);
     // Banks sometimes pay principal and interest as two entries.
     const parts = inWindow.flatMap((a, i) => inWindow.slice(i + 1).map((b) => ({ a, b }))).find(({ a, b }) => a.account.id === b.account.id && fits(a.amount + b.amount) && Math.max(a.amount, b.amount) >= d.principal! * 0.98);
     const arrived: Seen | undefined = inWindow.find((t) => fits(t.amount)) ?? (parts && { ...parts.a, amount: parts.a.amount + parts.b.amount, date: parts.b.date });
-    const renewed = mine.find((a) => a.id !== d.id && a.kind === "deposit" && a.openedOn && a.principal! >= d.principal! * 0.9 && daysBetween(end, a.openedOn) >= -1 && daysBetween(end, a.openedOn) <= 21);
+    for (const t of arrived ? (parts && !inWindow.some((t) => fits(t.amount)) ? [parts.a, parts.b] : [arrived]) : []) claimed.add(t.id);
+    const renewed = mine.find((a) => a.id !== d.id && a.kind === "deposit" && a.openedOn && sameInstitution(a.institution, d.institution) && a.principal! >= d.principal! * 0.9 && a.principal! <= full * 1.05 && daysBetween(end, a.openedOn) >= -1 && daysBetween(end, a.openedOn) <= 21);
     const ends = lastFour(d.number);
     const name = `${d.institution} deposit${ends ? ` ending ${ends}` : ""}`;
     const source = { record: "accounts" as const, says: `${name} matured on ${end}`, amount: full };
-    const covered = banks.some((a) => (a.coverage?.to ?? "") >= addDays(end, 7));
+    // Every own account has to be visible for that week. Money may have reached the one that is not.
+    const covered = banks.every((a) => a.coverage && a.coverage.from <= end && a.coverage.to >= addDays(end, 7));
 
     if (!arrived) {
       const verdict: Verdict = renewed ? "explained" : covered ? "look" : "cannot_tell";
@@ -84,7 +89,7 @@ export function findOddMoneyMoves(family: Family, personId: string): Finding[] {
         why:
           renewed ? "A new deposit of similar size opened when this one ended."
           : covered ? `About ${rupees(full)} should have arrived in a linked account within a week. It did not.`
-          : "Your bank history ends before the money could have arrived.",
+          : "Your bank history does not cover the days when the money should have arrived.",
         evidence: [source, { record: "accounts", says: renewed ? "New deposit opened" : "Money received in linked accounts", amount: renewed?.principal }],
         tested: [
           { reason: "Renewed into a new deposit", fits: !!renewed },
@@ -94,7 +99,11 @@ export function findOddMoneyMoves(family: Family, personId: string): Finding[] {
       continue;
     }
 
-    const next = txns.find((t) => t.account.id === arrived.account.id && t.amount <= -Math.max(LARGE, arrived.amount * 0.5) && t.date >= arrived.date && daysBetween(arrived.date, t.date) <= 21);
+    const enough = -Math.max(LARGE, arrived.amount * 0.5);
+    const out = txns.filter((t) => t.account.id === arrived.account.id && t.amount < 0 && t.date >= arrived.date && daysBetween(arrived.date, t.date) <= 21);
+    // Large sums often leave in parts, because banks limit one transfer.
+    const inParts = [...groupBy(out, (t) => payeeKey(t.narration)).values()].map((g) => ({ ...g[0], amount: g.reduce((s, t) => s + t.amount, 0) }));
+    const next = out.find((t) => t.amount <= enough) ?? inParts.find((t) => t.amount <= enough);
     const explained = (why: string) =>
       findings.push(make({
         id: `maturity:${d.id}`, verdict: "explained", institution: d.institution, amount: arrived.amount,

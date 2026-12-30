@@ -53,7 +53,7 @@ export default function Home() {
         gap: isOpen(f) ? { id: f.id, title: f.title, why: f.why, slips: slips(f) } : undefined,
       })),
     }));
-  const deposit = checked.flatMap((p) => p.findings).find((f) => f.id === "dad:account:deposit:sbi")!;
+  const deposit = checked.flatMap((p) => p.findings).find((f) => f.id === "dad:account:2025:deposit:sbi")!;
 
   return (
     <>
@@ -91,7 +91,7 @@ export default function Home() {
           </p>
         </section>
 
-        <FamilyStick people={people} first="dad:account:deposit:sbi" />
+        <FamilyStick people={people} first="dad:account:2025:deposit:sbi" />
 
         <section id="how" className="wrap scroll-mt-6 pt-24 lg:pt-32">
           <h2 className="heading max-w-[20ch]">Each record knows something the others don’t</h2>

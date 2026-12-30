@@ -5,7 +5,7 @@ import type { Slip } from "./tally";
 
 export const day = longDay;
 
-export const isOpen = (f: CheckedFinding) => f.verdict !== "explained" && !["linked", "closed", "known", "same", "different"].includes(f.answer ?? "");
+export { isOpen } from "@/engine/check";
 
 export const testedLabel = (fits: boolean | "unknown", explained: boolean) => (fits === "unknown" ? "Could not check" : !fits ? "Ruled out" : explained ? "This is why" : "Already allowed for");
 
@@ -29,7 +29,7 @@ export function slips(f: CheckedFinding): Slip[] {
   }
   if (f.kind === "loan" && f.verdict !== "explained")
     return [
-      { label: `Credit report: you owe ${f.institution}`, amount: rupees(f.amount), part: 1 },
+      { label: a.says, amount: rupees(a.amount ?? 0), part: 1 },
       { label: "Your bank history", part: 0, missing: f.verdict === "look" ? "No loan money in, no repayments out" : "Does not settle it" },
     ];
   if (f.kind === "double")

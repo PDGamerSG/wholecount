@@ -84,12 +84,15 @@ function table(grid: unknown): Json[] {
 const pick = (row: Json, name: RegExp) => Object.entries(row).find(([k]) => name.test(k))?.[1];
 const cleanName = (v: unknown) => String(v ?? "").replace(/\s*\([^)]*\)\s*$/, "").trim();
 
-function amountOf(row: Json, category: TaxCategory): Paise {
+/** Undefined when no column looks like the amount, so the section can be reported as unread. */
+function amountOf(row: Json, category: TaxCategory): Paise | undefined {
   if (category === "securities_trade") {
+    if ([/market purchase/i, /market sales/i, /sales consideration/i].every((c) => pick(row, c) === undefined)) return undefined;
     const traded = paise(pick(row, /market purchase/i)) + paise(pick(row, /market sales/i));
     return traded || paise(pick(row, /sales consideration/i));
   }
-  return paise(pick(row, /(interest|dividend) amount|amount paid/i) ?? pick(row, /^amount/i));
+  const amount = pick(row, /(interest|dividend) amount|amount paid/i) ?? pick(row, /^amount/i);
+  return amount === undefined ? undefined : paise(amount);
 }
 
 export function readStatement(file: unknown, startYear: number): { statement: TaxStatement; notRead: string[] } {
@@ -99,6 +102,7 @@ export function readStatement(file: unknown, startYear: number): { statement: Ta
 
   const rows: TaxRow[] = [];
   const notRead = new Set<string>();
+  let incomplete = false;
   const visit = (section: unknown) => {
     if (!isObject(section)) return;
     for (const element of list(section.elements)) {
@@ -112,6 +116,11 @@ export function readStatement(file: unknown, startYear: number): { statement: Ta
       const reporter = cleanName(pick(table(element.l1)[0] ?? {}, /information source/i));
       for (const row of table(element.l2)) {
         const amount = amountOf(row, category);
+        if (amount === undefined) {
+          notRead.add(title);
+          incomplete = true;
+          continue;
+        }
         if (amount <= 0) continue;
         const number = String(pick(row, /account number|client id/i) ?? "").trim();
         rows.push({
@@ -127,5 +136,5 @@ export function readStatement(file: unknown, startYear: number): { statement: Ta
     list(section.subSections).forEach(visit);
   };
   partB.sections.forEach(visit);
-  return { statement: { startYear, rows }, notRead: [...notRead] };
+  return { statement: { startYear, rows, ...(incomplete ? { incomplete } : {}) }, notRead: [...notRead] };
 }

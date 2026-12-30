@@ -16,7 +16,7 @@ test("returns the viewer's own findings and only a status for everyone else", as
 });
 
 test("a shared finding reaches only the person it was shared with", async () => {
-  const shares = [{ findingId: "dad:account:deposit:sbi", withId: "asha" }];
+  const shares = [{ findingId: "dad:account:2025:deposit:sbi", withId: "asha" }];
   const seen = async (viewerId: string) => (await (await ask({ viewerId, family: mehtaFamily, shares })).json()).people.find((p: { personId: string }) => p.personId === "dad").findings.length;
   expect(await seen("asha")).toBe(1);
   expect(await seen("mum")).toBe(0);

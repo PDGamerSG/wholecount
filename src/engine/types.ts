@@ -29,8 +29,8 @@ export interface LinkedAccount {
   number?: string;
   holderIds: string[];
   balance: Paise;
-  /** The day the balance was true, when the source says so. */
-  asOf?: Day;
+  /** When the balance was true: a day, or a day and time. */
+  asOf?: string;
   /** Deposits only. */
   principal?: Paise;
   ratePct?: number;
@@ -61,6 +61,8 @@ export interface TaxStatement {
   /** The April the year starts in: 2025 means 1 Apr 2025 to 31 Mar 2026. */
   startYear: number;
   rows: TaxRow[];
+  /** Part of the file could not be read, so silence in it proves nothing. */
+  incomplete?: boolean;
 }
 
 export type LoanRole = "borrower" | "joint" | "guarantor";
@@ -126,4 +128,6 @@ export interface Finding {
   /** A deposit size that would explain the amount. Never added to net worth. */
   estimate?: { low: Paise; high: Paise; assumes: string };
   actBy?: Day;
+  /** Two holders of one account gave different answers. It stays open for both. */
+  disputed?: boolean;
 }

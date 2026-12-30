@@ -16,9 +16,12 @@ export function mentions(narration: string, company: string): boolean {
 }
 
 const LIFE_INSURER =
-  /\blic\b|life insurance corp|\b(hdfc|sbi|max|axis max|kotak|bajaj( allianz)?|star union dai ichi|canara hsbc|indiafirst|aegon|bandhan|shriram|edelweiss|bharti axa)\s*life\b|\btata aia\b|\bicici pru|\bpnb metlife\b|birla sun life ins|\b[a-z]+ life ins(urance)?\b|\blife ins(urance)?\b/i;
+  /\blic\b|life insurance corp|\b(hdfc|sbi|max|axis max|kotak|bajaj( allianz)?|star union dai ichi|canara hsbc|indiafirst|aegon|bandhan|shriram|edelweiss|bharti axa)\s*life\b|\btata aia\b|\bicici pru(dential)? life|\bpnb metlife\b|birla sun life ins|\b[a-z]+ life ins(urance)?\b|\blife ins(urance)?\b/i;
 
-export const isLifeInsurer = (t: Txn): boolean => t.amount < 0 && LIFE_INSURER.test(t.narration);
+/** Fund houses share their names with insurers. */
+const FUND = /\bmutual fund\b|\bmf\b|\bsip\b|\bamc\b|\bfund\b/i;
+
+export const isLifeInsurer = (t: Txn): boolean => t.amount < 0 && LIFE_INSURER.test(t.narration) && !FUND.test(t.narration);
 
 /** One key per insurer, so "LIC OF INDIA PREMIUM" and "ECS LIC 8812" are the same. */
 export function insurerKey(narration: string): string {
